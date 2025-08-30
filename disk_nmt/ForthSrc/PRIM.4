@@ -1,0 +1,586 @@
+ TEXEC_SET
+
+' DROP TO 'DROP
+' DUP TO 'DUP
+
+: -rot [
+  ax si mem) 4 d) xchg,
+  ax si mem) 0 d) xchg,
+ ] ;
+
+CODE W@		( A -- c )
+	movzwl (%rax,%rbp),%eax
+	NEXT
+END-CODE
+
+CODE W!	( N,A -- )
+	mov    (%rsi,%rbp),%edx
+	mov    %dx,(%rax,%rbp)
+	mov    4(%rsi,%rbp),%eax
+	add    $8,%rsi
+	NEXT
+END-CODE
+
+CODE 1+!	( A -- )
+	.byte 0xFF,0x4,0x28 \ inc   (%rax,%rbp)
+	xdrop,
+	NEXT
+	DROPZ,
+END-CODE
+
+
+CODE C+!		( N,A -- )
+	mov    (%rsi,%rbp),%edx
+	add	%dl, (%rax,%rbp)
+	mov    4(%rsi,%rbp),%eax
+	add    $8,%rsi
+	NEXT
+END-CODE
+
+CODE +!		( N,A -- )
+	mov    (%rsi,%rbp),%edx
+	add	%edx, (%rax,%rbp)
+	mov    4(%rsi,%rbp),%eax
+	add    $8,%rsi
+	NEXT
+END-CODE
+
+CODE OR!		( N,A -- )
+	mov    (%rsi,%rbp),%edx
+	or	%edx, (%rax,%rbp)
+	mov    4(%rsi,%rbp),%eax
+	add    $8,%rsi
+	NEXT
+END-CODE
+
+CODE ANDC ASM_END
+	ax not,
+	dx ppop, ax dx and,
+	ret,
+
+\ Logically invert the bits of top stack item.
+CODE INVERT	( N -- N1 )
+CODL NOT	( N -- N1 )
+	not    %eax
+	NEXT
+ASM_END
+
+\ Negate number on top of stack.
+CODE NEGATE	( n - -n)
+	neg    %eax
+	NEXT
+ASM_END
+
+CODE ?DUP	( N -- N,N )  ( 0 -- 0 )
+     	test     %eax,%eax
+	jne	'DUP
+CODL NOOP
+	NEXT
+ASM_END
+
+CODE D+ ( d1|ud1 d2|ud2 -- d3|ud3 ) \ 94 DOUBLE
+	mov    (%rsi,%rbp),%edx
+	add    %edx,8(%rsi,%rbp)
+	adc    4(%rsi,%rbp),%eax
+	add    $8,%rsi
+	NEXT
+ASM_END
+
+
+CODE MIN	( N1,N2 -- MIN )
+	cmp    (%rsi,%rbp),%eax
+	cmovg  (%rsi,%rbp),%eax
+	xnip,
+	NEXT
+END-CODE
+
+CODE UMIN	( N1,N2 -- MIN )
+	cmp    (%rsi,%rbp),%eax
+	cmova  (%rsi,%rbp),%eax
+	xnip,
+	NEXT
+END-CODE
+
+CODE MAX	( N1,N2 -- MAX )
+	cmp    (%rsi,%rbp),%eax
+	cmovl  (%rsi,%rbp),%eax
+	xnip,
+	NEXT
+END-CODE
+
+\ ÌÀÊÑÈÌÓÌ
+CODE UMAX	( N1,N2 -- MAX )
+	cmp    (%rsi,%rbp),%eax
+	cmovb  (%rsi,%rbp),%eax
+	xnip,
+	NEXT
+END-CODE
+
+CODE DNEGATE ( d - -d)
+	mov    (%rsi,%rbp),%edx
+	neg    %eax
+	neg    %edx
+     	sbb    $0,%eax \ $48 C, $83 C, $d8 C, $00 C, \
+	mov    %edx,(%rsi,%rbp)
+	NEXT
+ASM_END
+
+CODE 2NIP	( D -- )
+	mov   (%rsi,%rbp),%edx
+	add    $8,%rsi
+	mov    %edx,(%rsi,%rbp)
+	NEXT
+END-CODE
+
+CODE CS-SWAP
+	nop
+\ Swap double element of data stack.
+CODL 2SWAP	( n1 n2  n3 n4 -- n3 n4  n1 n2 )
+	mov    (%rsi,%rbp),%ecx
+	mov    4(%rsi,%rbp),%edx
+	mov    8(%rsi,%rbp),%ebx
+	mov    %ecx,8(%rsi,%rbp)
+	mov    %eax,4(%rsi,%rbp)
+	mov    %ebx,(%rsi,%rbp)
+	mov    %edx,%eax
+	NEXT
+END-CODE
+
+CODE PICK	( Nm,...,N1,K -- Nm,...,N1,Nk )
+	lea    (%rsi,%rbp),%rcx
+	mov    (%rcx,%rax,4),%eax
+	NEXT
+END-CODE
+
+
+HEADER -ROT
+ ax si mem) 4 d) xchg,
+ ax si mem) 0 d) xchg,
+ ret,
+
+CODE ARSHIFT	( a b -- a>>b ) \ arithmetic shift
+	mov    %al,%cl
+	xdrop,
+	sar    %cl,%eax
+	NEXT
+END-CODE
+
+CODE CELL+	( N -- N+8 )
+CODL 4+		( N -- N+4 )
+	inc    %eax
+CODL 3+		( N -- N+2 )
+	inc    %eax
+CODL 2+		( N -- N+2 )
+	inc    %eax
+CODL 1+		( N -- N+1 )
+CODL CHAR+
+	inc    %eax
+	NEXT
+END-CODE
+\ 4 TR> DECIMAL 1+ .
+
+CODE CELL-	( N -- N-cell )
+CODL 4-		( N -- N-4 )
+	dec    %eax
+CODL 3-		( N -- N-3 )
+	dec    %eax
+CODL 2-		( N -- N-2 )
+	dec    %eax
+CODL 1-		( N -- N-1 )
+	dec    %eax
+	NEXT
+END-CODE
+
+CODE 2/		( N -- N/2 )
+	sar    %eax
+	NEXT
+END-CODE
+
+CODE DOVECT
+	pop    %rbx
+	mov    (%rbx),%ebx
+	add	%rbp,%rbx
+	jmp	%rbx
+END-CODE 
+
+' DOVECT TO 'DOVECT
+
+CODE DOVALUE
+	nop
+CODL DOCONSTANT
+	xdup,
+	pop    %rcx
+	mov    (%rcx),%eax
+	NEXT
+END-CODE
+
+' DOVALUE TO 'DOVALUE
+
+CODE DOCREATE
+	xdup,
+	pop    %rax
+	sub    %rbp,%eax
+	NEXT
+END-CODE
+
+
+\ [A] = 0
+CODE 0!		( A -- )
+CODL OFF		( A -- )
+	mov   $0,(%rax,%rbp)
+	xdrop,
+	NEXT
+END-CODE
+
+CODE ON		( A -- )
+	mov   $-1,(%rax,%rbp)
+	xdrop,
+	NEXT
+END-CODE
+
+CODE COUNT	( a -- a+1 c ) 
+	lea    -0x4(%rsi),%rsi
+	lea    0x1(%eax),%edx
+	movzb	(%rax,%rbp),%eax
+	mov    %edx,(%rsi,%rbp)
+	NEXT
+END-CODE
+
+' COUNT TO 'COUNT
+
+CODE S>D
+	xdup,
+	sar    $0x1f,%eax
+	NEXT
+END-CODE
+
+\  If n1 is equal to n2, return TRUE. Otherwise FALSE.
+CODE =		( a b -- f )
+\  If n is equal to 0, return TRUE. Otherwise FALSE.
+	ALSO TC
+	dx ppop, ax dx xor,
+	[P]
+CODL 0=		( a -- f )
+     	sub    $1 , %eax
+     	sbb	%eax,%eax
+
+	NEXT
+END-CODE
+
+CODE D0=		( a b -- f )
+	or     (%rsi,%rbp),%eax
+	sub    $0x1,%eax
+	sbb    %eax,%eax
+	xnip,
+	NEXT
+END-CODE
+
+CODE <
+	cmp	(%rsi,%rbp),%eax
+	setle	%al
+	and	$0x01,%eax
+	dec	%eax
+CODL NIP
+	xnip,
+	NEXT
+END-CODE
+
+CODE >
+	cmp	(%rsi,%rbp),%eax
+	setge	%al
+	and	$0x01,%eax
+	dec	%eax
+	xnip,
+	NEXT
+END-CODE
+
+\ If n1 is not equal to n2, return TRUE.  Otherwise FALSE.
+CODE <>		( a b -- f )
+	xor    (%rsi,%rbp),%eax
+	xnip,
+\ If n is not equal to 0, return TRUE.  Otherwise FALSE.
+CODL 0<>		( a b -- f )
+	neg    %eax
+	sbb    %eax,%eax
+	NEXT
+END-CODE
+
+CODE 0>		( n -- f )
+	neg    %eax
+\ Returns true if top is negative, ie sign bit is on.
+CODL 0<		( n -- f )
+	sar    $0x1f,%eax
+	NEXT
+END-CODE
+
+CODE U<
+	cmp	%eax,(%rsi,%rbp)
+	sbb	%eax,%eax
+	xnip,
+	NEXT
+END-CODE
+
+CODE U>
+	cmp	(%rsi,%rbp),%eax
+	sbb	%eax,%eax
+	xnip,
+	NEXT
+END-CODE
+
+CODE WITHIN
+	mov    4(%rsi,%rbp),%edx
+	sub    (%rsi,%rbp),%eax
+	sub    (%rsi,%rbp),%edx
+	sub    %eax,%edx
+	sbb    %eax,%eax
+	add    $8,%rsi
+	NEXT
+END-CODE
+
+CODE *		( a b -- a*b )
+	mul	(%rsi,%rbp)
+	xnip,
+	NEXT
+END-CODE
+
+CODE U/
+	mov    %eax,%ecx
+	xdrop,
+	xor    %edx,%edx
+	div    %ecx
+	NEXT
+ASM_END
+
+CODE UM*
+	mul   (%rsi,%rbp)
+	mov   %eax,(%rsi,%rbp)
+	mov    %edx,%eax
+	NEXT
+ASM_END
+
+CODE UM/MOD
+	mov    %edx,%ebx
+	mov    %eax,%ecx
+	mov    (%rsi,%rbp),%edx
+	mov    4(%rsi,%rbp),%eax
+	div    %ecx
+	xnip,
+	mov    %edx,(%rsi,%rbp)
+	mov    %ebx,%edx
+	NEXT
+ASM_END
+
+CODE /MOD
+	xchg	(%rsi,%rbp),%eax
+	xor	%edx,%edx
+	div	(%rsi,%rbp)
+	mov	%edx,(%rsi,%rbp)
+	NEXT
+ASM_END
+
+\ Pop two items from return stack onto parameter stack
+CODE 2R>	( -- D.lo D.hi )
+	mov    (%rsp),%rbx
+	sub	$8,%rsi
+	mov    %eax,4(%rsi,%rbp)
+	mov    0x10(%rsp),%ecx
+	mov    0x8(%rsp),%eax
+	mov    %ecx,(%rsi,%rbp)
+	lea    0x18(%rsp),%rsp
+	jmp	%rbx
+END-CODE
+
+\ Push a copy of the top two items of the return stack onto the parameter stack.
+CODE 2R@	( -- D.lo D.hi )
+	sub	$8,%rsi
+	mov    %eax,4(%rsi,%rbp)
+	mov    0x8(%rsp),%eax
+	mov    0x10(%rsp),%ebx
+	mov    %ebx,(%rsi,%rbp)
+	NEXT
+END-CODE
+
+\ Pop two items from parameter stack, push onto return stack.
+CODE 2>R	( D -- )
+	pop    %rbx
+	mov	(%rsi,%rbp),%edx
+	push   %rdx
+	push   %rax
+	mov    4(%rsi,%rbp),%eax
+	add	$8,%rsi
+	jmp	%rbx
+END-CODE
+
+CODE FILL	( -- N )
+	mov	(%rsi,%rbp,1),%edx
+	mov	0x04(%rsi,%rbp,1),%ebx
+	add	$0x08,%esi
+	mov	%edx,%ecx
+	xchg	%ebx,%edi
+	add	%rbp,%rdi
+	repz,		\ f3 
+	stosb \ stos	%al,%es:(%rdi) 
+	sub	%rbp,%rdi
+	xchg	%ebx,%edi
+	mov	(%rsi,%rbp,1),%eax
+	add	$0x04,%esi
+	NEXT
+
+END-CODE
+
+CODE LFILL	( -- N )
+	mov	(%rsi,%rbp,1),%edx
+	mov	4(%rsi,%rbp,1),%ebx
+	add	$8,%esi
+	mov	%edx,%ecx
+	xchg	%ebx,%edi
+	add	%rbp,%rdi
+	repz,
+	stos	\ %eax,%es:(%rdi)	\	# 1166 ab 
+	sub	%rbp,%rdi
+	xchg	%ebx,%edi
+	mov	(%rsi,%rbp,1),%eax
+	add	$0x04,%esi
+	NEXT
+END-CODE
+
+
+CODE SP@	( -- addr )
+	xdup,
+	mov    %esi,%eax
+	add    $4,%eax
+	NEXT
+END-CODE
+
+\ Set the parameter stack pointer to specified value.
+CODE SP!	( n -- )
+	sub    $4,%eax
+	mov    %rax,%rsi
+	xdrop, \ mov    -4(%rsi,%rbp),%eax
+	NEXT
+END-CODE
+
+CODE CMOVE
+	mov	%eax,%edx
+	mov	(%rsi,%rbp,1),%ebx
+	mov	0x04(%rsi,%rbp,1),%eax
+	add	$8,%esi
+	mov	%edx,%ecx
+	xchg	%ebx,%edi
+	xchg	%esi,%eax
+	add	%rbp,%rdi
+	add	%rbp,%rsi
+	repz,
+	$a4 C, \ movsb	%ds:(%rsi),%es:(%rdi)
+	sub	%rbp,%rsi
+	xchg	%esi,%eax
+	xchg	%ebx,%edi
+	mov	(%rsi,%rbp),%eax
+	add	$4,%esi
+	NEXT
+END-CODE
+
+
+CODE (?DO)
+	pop %rdx	\ return address and discard it
+	mov (%rsi,%rbp),%ebx
+
+	cmp %ebx,%eax	\ index = limit
+	je     0f
+
+	 xor $0x80000000,%ebx
+	 sub %ebx,%eax
+	 push %rbx
+	 push %rax
+
+	mov 4(%rsi,%rbp),%eax
+	add $8, %rsi
+
+	 add $2, %rdx
+	 jmp %rdx
+
+0:	mov 4(%rsi,%rbp),%eax
+	add $8, %rsi
+
+	movzwl (%rdx),%ebx
+	add %rbx, %rdx
+	jmp %rdx
+
+END-CODE
+
+
+CODE (LEAVE)
+	pop %rdx	\ return address and discard it
+	lea	0x10(%rsp),%rsp
+	movzwl (%rdx),%ebx
+	add %rbx, %rdx
+	jmp %rdx
+
+END-CODE
+
+CODE (DO)
+	pop %rdx	\ return address and discard it
+	mov (%rsi,%rbp),%ebx
+	xor $0x80000000,%ebx
+	sub %ebx,%eax
+	push %rbx
+	push %rax
+
+	mov 4(%rsi,%rbp),%eax
+	add $8, %rsi
+	jmp %rdx
+
+END-CODE
+
+CODE UNLOOP
+        pop     %rdx	\ return address and discard it
+	lea	0x10(%rsp),%rsp
+	jmp	%rdx
+END-CODE
+
+CODE HANDLER_PUSH
+	pop %rdx
+	push HANDLER(%rbp)
+	jmp %rdx
+END-CODE
+
+CODE HANDLER_POP
+	pop %rdx
+	pop HANDLER(%rbp)
+	jmp %rdx
+END-CODE
+
+CODE RP>HANDLER
+	pop %rdx
+	mov %rsp,HANDLER(%rbp)
+	jmp %rdx
+END-CODE
+
+CODE HANDLER>RP
+	pop %rdx
+	mov HANDLER(%rbp),%rsp
+	jmp %rdx
+END-CODE
+
+CODE CDR
+     	mov    -4(%rax,%rbp),%eax
+	NEXT
+END-CODE
+
+CODE NAME>C
+	sub    $0xc,%eax
+	NEXT
+END-CODE
+
+CODE NAME>
+	mov    -0xc(%rax,%rbp),%eax
+	NEXT
+END-CODE
+
+CODE NAME>F
+	sub    $8,%eax
+	NEXT
+
+END-CODE
+
+

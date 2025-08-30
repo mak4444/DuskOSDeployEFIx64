@@ -1,0 +1,171 @@
+
+\ VARIABLE SP0
+oCURALLOC SYSVARSOFFSET + CONSTANT &DP
+: DP &DP @ ;
+oPSORIGIN SYSVARSOFFSET + CONSTANT SP0 \ PSORIGIN
+oCOMPILING SYSVARSOFFSET + CONSTANT CCCP \ PSORIGIN
+
+4 CONSTANT CELL
+: CELLS 2 lshift ;
+
+: DEPTH ( -- n ) \ 94
+  SP@ SP0 @ - NEGATE 2 ARSHIFT ;
+
+\ SP0 @  SP@ -  2 ARSHIFT 3 - ;
+
+: MOD /MOD DROP ;
+: / /MOD NIP ;
+
+DEFER TYPE
+DEFER EMIT
+DEFER KEY
+
+' TYPE T>BODY xconst &type
+' EMIT T>BODY xconst &emit
+' KEY  T>BODY xconst &key
+
+
+
+: 2DROP NIP DROP ;
+: 2DUP OVER OVER ;
+: TUCK SWAP OVER ;
+
+[IFNDEF] UZTYPE
+DEFER UZTYPE ( uzadr -- )
+[THEN]
+
+CREATE EMIT_BUF 0 L,
+
+: UZEMIT ( ucod -- ) EMIT_BUF C! EMIT_BUF UZTYPE ;
+
+: TYPE_M ( c-addr1 u --- )
+\ Output the string starting at c-addr and length u to the terminal.
+\ CC_LINES
+  0 ?DO COUNT EMIT LOOP DROP
+;
+
+: TAB	9  EMIT ;
+
+T: ALLOT DP +! ;
+
+T: HALIGNED  1+  1 ANDC ;
+T: IALIGNED  3 + 3 ANDC ;
+T: QALIGNED  7 + 7 ANDC ;
+
+CREATE ALIGN-BYTES 8 ,
+
+T: ALIGNED ( addr -- a-addr ) \ 94
+\ a-addr - первый выровненный адрес, больший или равный addr.
+  ALIGN-BYTES @ DUP 0= IF 1+ DUP ALIGN-BYTES ! THEN
+  2DUP
+  MOD DUP IF - + ELSE 2DROP THEN ;
+
+: DABS     ( d -- ud )         DUP 0< IF DNEGATE THEN  ;
+
+: SPACE $20 EMIT ;
+
+: 0MAX 0 MAX ;
+
+: COMPARE ( addr1 u1 addr2 u2 --- diff )
+\ Compare two strings. diff is negative if addr1 u1 is smaller, 0 if it
+\ is equal and positive if it is greater than addr2 u2.
+
+  ROT 2DUP - >R        
+  MIN DUP IF
+   >R
+   BEGIN
+    OVER C@ OVER C@ - IF
+     SWAP C@ SWAP C@ -
+		 2RDROP	EXIT
+    THEN 
+    1+ SWAP 1+ SWAP
+    R> 1- DUP >R 0=
+   UNTIL R>
+  THEN DROP
+  2DROP R> NEGATE
+;
+
+: CMOVE>	\ addr1 addr2 len --
+  dup if
+    tuck over + 1-			\ -- addr1 len addr2 addr2+len-1
+    2swap + -rot			\ -- addr1+len addr2 addr2+len-1
+    do  1- dup c@ i  c!  -1 +loop
+    drop  exit
+  THEN
+  2drop drop
+;
+
+: MOVE ( addr1 addr2 u -- ) \ 94	
+  >R 2DUP SWAP R@ + U<
+  IF 2DUP U<
+     IF R> CMOVE> ELSE R> CMOVE THEN
+  ELSE R> CMOVE THEN ;
+
+T: ERASE 0 FILL ;
+
+\- MAX$@ $FF CONSTANT MAX$@
+
+: "CLIP"        ( a1 n1 -- a1 n1' )   \ clip a string to between 0 and MAXCOUNTED
+                0 MAX MAX$@ AND ( UMIN ) ;
+
+
+T: $!         ( addr len dest -- )
+\        SWAP "CLIP" SWAP
+	2DUP C! CHAR+ SWAP CMOVE ;
+
+
+: $+!       ( addr len dest -- ) \ append string addr,len to counted
+                                     \ string dest
+                >R "CLIP" MAX$@  R@ C@ -  MIN R>
+                                        \ clip total to MAXCOUNTED string
+	2DUP 2>R
+	COUNT  + SWAP CMOVE
+	2R> C+! ;
+
+: $C+!       ( c1 a1 -- )    \ append char c1 to the counted string at a1
+	DUP 1+! COUNT + 1- C! ;
+
+: C+PLACE $C+! ;
+
+T: >BODY 5 + ;
+
+: CATCH ( i*x xt -- j*x 0 | i*x n ) \ 94 EXCEPTION
+  SP@ >R   HANDLER_PUSH
+  RP>HANDLER
+  EXECUTE
+  HANDLER_POP
+  RDROP
+  0
+;
+
+: THROW
+  ?DUP
+  IF
+	HANDLER>RP
+        HANDLER_POP
+        R> SWAP >R
+        SP! DROP R>
+  THEN
+;
+
+T: ABORT -1 THROW ;
+
+: ?THROW        \ k*x flag throw-code -- k*x|i*x n
+\ *G Perform a *\fo{THROW} of value *\i{throw-code} if flag is non-zero.
+  SWAP IF THROW THEN DROP
+;
+
+DEFER HH.
+ ' HH. T>BODY xconst &hh.
+
+: CR_C	$D EMIT $A EMIT ;
+
+\ : CR1 $a EMIT ;
+
+' CR_C ->DEFER CR 
+
+: DROPL, $8b C, $04 C, $2e C, $04768d67 , ;
+: DROPZ, $c085 W, $8b C, $04 C, $2e C, $04768d67 , ;
+: XDUP,  $83 C, $ee C, $04 C, $89 C, $04 C, $2e C, ;
+
+

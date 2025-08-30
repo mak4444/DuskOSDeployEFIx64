@@ -1,0 +1,33 @@
+
+ 0
+	2 FIELD	ScanCode
+	2 FIELD	UnicodeChar
+	4 FIELD	KeyShiftState
+	1 FIELD	KeyToggleState
+7 + 7 ANDC
+CONSTANT EFI_KEY_DATA
+
+ 0 VALUE KEYDATA
+ 0 VALUE LASTKEYEX
+
+: SHIFT@ KEYDATA KeyShiftState C@ $3 AND ;
+: CTL@ KEYDATA KeyShiftState C@ $C AND ;
+: ALT@ KEYDATA KeyShiftState C@ $60 AND ;
+
+: SHIFT+ $100 OR ;
+: CTL+   $200 OR ;
+: ALT+   $400 OR ;
+
+ : KEY?EX ( -- flg )
+ 0 RRKK DUP 0= IF BREAK
+ 	TO KEYDATA
+	KEYDATA  UnicodeChar W@ 
+	KEYDATA  W@  16 << OR
+   	DUP $FF00FF AND 0= IF DROP 0 BREAK
+  CTL@ IF CTL+ THEN
+  ALT@ IF ALT+ THEN
+
+   TO LASTKEYEX -1
+ ;
+
+ : KEYEX ( -- key ) 1 ENABLECURSOR BEGIN KEY?EX UNTIL 0 ENABLECURSOR LASTKEYEX ;

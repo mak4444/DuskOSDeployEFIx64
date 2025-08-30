@@ -1,0 +1,30 @@
+
+: FSTART
+    S" autoexec.4th" ['] INCLUDED CATCH    ?DUP
+    IF ERROR_DO
+    THEN
+  MAIN_CYCLE
+;
+
+: WORDS0
+  CONTEXT @ @
+ BEGIN DUP
+ WHILE DUP ID. SPACE CDR
+ REPEAT DROP ;
+
+VARIABLE loaded_image
+VARIABLE IOVolume
+VARIABLE &VOLUME
+-1 VALUE AUTOEXEC?
+
+: FMAIN
+\ DP !
+    ." Forth run" CR
+ WORDS0
+ FSTART
+;
+
+\EOF
+77 CONSTANT SSS SSS .
+: XXX 666 . ; XXX
+

@@ -1,0 +1,158 @@
+
+\ VECT <SET-EXC-HANDLER> \ установить обработчик аппаратных исключений
+
+T: HERE DP @ ;
+
+T: COMPILE, ( cfa -- )
+  0xE8 C, \ CALL
+  HERE 4 + - ,
+;
+
+T: DUP>R
+  $50 C, \ Push    %rax
+; IMMEDIATE
+
+T: >R 
+ $50 C,  \ Push    %rax
+  DROPL,
+; IMMEDIATE
+
+T: R>
+ XDUP, \ ['] DUP COMPILE,
+ $58 C,  \ POP    %rax
+; IMMEDIATE
+
+T: R@
+ ['] DUP COMPILE,
+ 0x8B C, 0x4 C, 0x24 C, \ mov	(%rsp),%eax
+; IMMEDIATE
+
+T: RDROP
+ $24648D48 , $08 C,  \  	lea    0x8(%rsp),%rsp
+; IMMEDIATE
+
+: LIT,0 ( n -- )
+\ compile code for a literal
+  ['] DUP  COMPILE,
+  $c0c7 W,  , \ MOV EAX, #
+;
+
+' LIT,0 ->DEFER LIT,
+
+
+: NUMBER,      ( d -- )
+                DOUBLE? 0= IF DROP THEN
+                STATE @
+                IF      DOUBLE? IF  SWAP  LIT,  THEN
+                        LIT,
+                THEN
+;
+
+: XXX-SLITERAL ( addr u -> d true | false ) 
+   NUMBER?
+ IF NUMBER, TRUE  EXIT
+ THEN
+   2DROP FALSE
+;
+
+: BIN-SLITERAL ( addr u -> d true | false )
+  BASE @ >R 2 BASE !
+  XXX-SLITERAL
+  R> BASE !
+;
+
+: HHH-SLITERAL ( addr u -> d true | false )
+  BASE @ >R HEX
+  2- SWAP 2+ SWAP
+  XXX-SLITERAL
+  R> BASE !
+;
+
+
+: UPC  ( c -- c' )
+   DUP  [CHAR] a [CHAR] z 1+ WITHIN
+   IF  0x20 ANDC
+   THEN   ;
+
+
+: SNUMBER ( addr len -- d1 )
+ NUMBER? THROW ;
+
+: NUMBER ( a1 -- d1 )
+\ Convert count delimited string at a1 into a double number.
+
+\  0 0 ROT COUNT >NUMBER THROW DROP
+
+ COUNT
+ NUMBER? 0=
+ THROW ;
+
+
+: ?SLITERAL3_H  ( c-addr u -- ... )
+  DUP 1 >
+     IF
+
+	 2DUP 2>R
+         OVER C@ [CHAR] - = DUP  &?MINUS !
+         IF    1 /STRING 
+         THEN
+
+         OVER W@ 0x7830 ( 0x) = 
+         IF     HHH-SLITERAL
+		IF RDROP RDROP
+		ELSE -13 THROW
+		THEN EXIT
+         THEN
+
+          OVER C@ [CHAR] $ = 
+         IF 1+ SWAP 1- SWAP HHH-SLITERAL
+		IF RDROP RDROP
+		ELSE -13 THROW
+		THEN EXIT
+         THEN
+
+              2DUP + 1- C@ UPC [CHAR] H =
+         IF  1+  SWAP 2- SWAP  HHH-SLITERAL
+		IF RDROP RDROP
+		ELSE -13 THROW
+		THEN EXIT
+         THEN
+
+             2DUP + 1- C@ UPC [CHAR] B = BASE @ 0x10 <> AND
+         IF   1- BIN-SLITERAL
+		IF RDROP RDROP 
+		ELSE -13 THROW
+		THEN EXIT
+         THEN
+
+             OVER @ 0xFF00FF  AND 0x270027 ( '\0')  = 
+             OVER 3 = AND
+         IF  DROP @ 8 RSHIFT 0xFF AND
+            STATE @ IF LIT, THEN RDROP RDROP  EXIT
+         THEN 
+
+         2DROP 2R>
+  THEN
+
+  2DUP 2>R 
+
+ XXX-SLITERAL 0=
+  IF  2R>
+ 2DROP -1
+       IF  -13 THROW \ ABORT"  -???"
+       ELSE  THROW THEN
+  ELSE RDROP RDROP
+  THEN
+;
+
+' ?SLITERAL3_H ->DEFER ?SLITERAL
+
+
+\ VARIABLE  TBASE
+T: DECIMAL DECIMAL ;
+
+: 2LITERAL_ STATE @ IF SWAP LIT, LIT, THEN ;
+:  LITERAL_ STATE @ IF LIT, THEN ;
+
+
+\ S" 2345" NUMBER? H. H. H.

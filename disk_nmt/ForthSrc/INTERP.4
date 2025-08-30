@@ -1,0 +1,867 @@
+
+CREATE FORTH-WORDLIST 
+ 0 L, \ last word
+ 0 L, \ woc link
+ HERE 4 + L,
+ S" FORTH" S",
+
+CREATE CONTEXT FORTH-WORDLIST L,
+ 0 L, 0 L,  0 L,  0 L,  0 L,  0 L, 
+ 0 L, 0 L,  0 L,  0 L,  0 L,  0 L, 
+HERE CONTEXT -   0 L, 
+CONSTANT CONTEXT_SIZE
+CREATE CURRENT FORTH-WORDLIST L,
+
+CREATE VOC-LIST FORTH-WORDLIST TCELL+ L,
+
+CREATE CWWW FORTH-WORDLIST L,
+
+CREATE VWWW FORTH-WORDLIST TCELL+ L,
+
+: DO-VOC R> 1 ANDC
+ CONTEXT ! ;
+
+: ?PAIRS        \ x1 x1 --
+  XOR -22 ?THROW ;
+
+
+T: DEFINITIONS  ( --- )
+\ Set the definitions wordlist to the last wordlist in the search order.
+  CONTEXT @ CURRENT ! ;
+
+T: ALIGN HERE ALIGNED DP ! ;
+T: HALIGN HERE HALIGNED DP ! ;
+
+0 VALUE SOURCE-ID
+
+ATIB VALUE TIB
+: SOURCE TIB  #TIB @ ;
+
+: SOURCE! ( c-addr u -- ) 
+  #TIB ! TO TIB ;
+
+: EndOfChunk ( -- flag )
+ >IN @ SOURCE NIP < 0=        \ >IN 
+;
+
+: IsDelimiter ( char -- flag )
+ $20 1+ < ;
+
+: CharAddr ( -- c-addr )
+  SOURCE DROP >IN @ +
+;
+
+: PeekChar ( -- char )
+  CharAddr C@
+;
+
+: GetChar ( -- char flag )
+ EndOfChunk
+ IF 0 FALSE
+	ELSE PeekChar TRUE THEN ;
+
+: OnDelimiter ( -- flag )
+	GetChar SWAP IsDelimiter AND ;
+
+: SkipDelimiters ( -- ) \ 
+	BEGIN	OnDelimiter
+	WHILE	>IN 1+!
+	REPEAT >IN @   >IN_WORD ! ;
+
+: OnNotDelimiter ( -- flag )
+  GetChar SWAP IsDelimiter 0= AND ;
+
+: SkipWord ( -- ) \ 
+ BEGIN	OnNotDelimiter
+ WHILE	>IN 1+!
+ REPEAT ;
+
+
+: ParseWord ( -- c-addr u )
+ CharAddr
+ >IN @ 
+ SkipWord
+ >IN @ - NEGATE ;
+
+: PSKIP ( char "ccc<char>" -- )
+\ 
+  BEGIN
+    DUP GetChar >R = R> AND
+  WHILE
+    >IN 1+!
+  REPEAT DROP
+;
+
+: PARSE-NAME ( -- c-addr u )
+  SkipDelimiters
+  ParseWord
+  >IN @ 1+ #TIB @ MIN >IN !   \ 
+;
+
+: SkipUpTo ( char -- ) \ 
+  BEGIN
+    DUP GetChar >R <> R> AND
+  WHILE
+    >IN 1+!
+  REPEAT DROP
+;
+
+: PARSE ( char "ccc<char>" -- c-addr u ) \ 94 CORE EXT
+  CharAddr >IN @
+  ROT SkipUpTo
+  >IN @ - NEGATE
+  >IN 1+!
+;
+
+: SEARCH-NFA1 ( c-addr u wid --- 0 | nfa )
+	@
+	BEGIN   DUP \  CR ." S=" DUP H.  DUP COUNT TYPE
+	WHILE
+	>R 2DUP	R@ COUNT COMPARE 0= 
+		IF 2DROP R>
+		BREAK
+ 	R> CDR
+	REPEAT
+	2DROP DROP 0
+;
+
+' SEARCH-NFA1 ->DEFER SEARCH-NFA
+
+: SEARCH-WORDLIST1 ( c-addr u wid --- 0 | xt 1 xt -1)
+\ Search the wordlist with address wid for the name c-addr u.
+\ Return 0 if not found, the execution token xt and -1 for non-immediate
+\ words and xt and 1 for immediate words.
+        SEARCH-NFA DUP
+	IF	DUP NAME> SWAP
+		NAME>F C@ 1 AND 1- 1 OR
+	THEN
+
+;
+
+' SEARCH-WORDLIST1 ->DEFER SEARCH-WORDLIST
+
+: SFIND ( addr len --- addr len 0| xt 1|xt -1 )
+\ Search all word lists in the search order for the name in the
+\ counted string at c-addr. If not found return the name address and 0.
+\ If found return the execution token xt and -1 if the word is non-immediate
+\ and 1 if the word is immediate.
+\ ." SFIND=<"
+  CONTEXT
+  BEGIN	DUP @ \ DUP H.
+  WHILE	>R
+	2DUP  R@  @  SEARCH-WORDLIST ?DUP
+	IF    RDROP 2NIP EXIT \ Exit if found.
+	THEN
+	R> CELL+
+  REPEAT @
+;
+
+: ?STACK ( -> ) \ 
+ SP@ SP0 @ SWAP U< IF SP0 @ SP! -4 THROW THEN
+\  SP@ HERE - 0xE00 U< IF ." STACK: MAM" ABORT THEN
+;
+
+' NOOP ->DEFER MEM_TST
+
+: INTERPRET_ ( -> ) \ 
+  SAVEERR? ON
+  BEGIN	PARSE-NAME DUP
+  WHILE
+ SFIND ?DUP
+	IF     STATE @ =
+		IF COMPILE,
+		ELSE EXECUTE
+		THEN
+	ELSE
+ 	?SLITERAL
+        THEN
+
+    ?STACK \  MEM_TST \  CACHBREAK
+  REPEAT 2DROP
+;
+
+
+\ - &INTERPRET_ VARIABLE  &INTERPRET_
+
+\ CREATE IIII ' INTERPRET_ ,
+\ CREATE &INTERPRET ' INTERPRET_ ,
+\ : INTERPRET &INTERPRET PERFORM ;
+' INTERPRET_ ->DEFER INTERPRET
+
+: .ID ( NFA -- )   COUNT TYPE ;
+
+VARIABLE ID_SHIFT
+: ID_SHIFT@ ID_SHIFT @ ;
+
+\ : JKEY#  #JKEY >CPF WPF> ;
+\ : GKEY#  JKEY#  DUP $200 AND ID_SHIFT ! $1FF AND ;
+\ : GKEY?#  #GKEY? >CPF PF> ;
+
+0 VALUE UTT?
+
+: ACCEPT1 ( C-ADDR +N -- +N' ) \ GET LINE FROM TERM'L
+   OVER + 1- OVER      \ SA EA A
+   BEGIN
+ KEY       \ SA EA A C
+   DUP $D <>
+  OVER $A <> AND
+  WHILE
+       DUP 27 = IF  DROP DUP C@ EMIT  ELSE
+       DUP EMIT
+       DUP   8  = IF $20 EMIT EMIT
+                     2- >R OVER 1- R> UMAX ELSE
+       DUP   $7F  = IF $20 EMIT EMIT
+                     2- >R OVER 1- R> UMAX ELSE
+
+       DUP 9  = IF  DROP DUP 8 SPACE
+                    >R OVER R>    \ SA EA SA A
+                    TUCK  -   \ SA EA SA A-SA
+                    8 / 1+ 8 * +  ELSE
+	OVER  C! THEN THEN THEN   THEN
+	1+ OVER UMIN  \ SA EA A
+   REPEAT                          \ SA EA A C
+
+   DROP NIP SWAP -
+
+ CR ;
+
+' ACCEPT1 ->DEFER ACCEPT
+
+: QUERY	( -- )
+
+	TIB 180 ACCEPT #TIB !
+	0 >IN !  0 SOURCE + C! ;
+
+
+: OK..  ." OK" CR ;
+' OK.. ->DEFER OK.
+
+' NOOP ->DEFER <PRE>
+
+: REFILL ( -- flag ) \ 94 FILE EXT
+  QUERY TRUE
+;
+
+: EVALUATE ( i*x c-addr u -- j*x ) \ 94
+  SOURCE-ID >R SOURCE 2>R >IN @ >R
+  -1 TO SOURCE-ID
+  SOURCE! >IN 0!
+    ['] INTERPRET CATCH
+  R> >IN ! 2R> SOURCE! R> TO SOURCE-ID
+  THROW
+;
+
+: QUIT
+ BEGIN  REFILL
+ WHILE  INTERPRET OK.
+ REPEAT ;
+
+T: ] STATE ON ;
+T: [ STATE OFF ; IMMEDIATE
+
+ VARIABLE BYE_FLG
+
+\ DP><DDP
+
+444 CONSTANT  CFNAME_SIZE
+ CREATE CURFILENAME 0 , CFNAME_SIZE 255 + ALLOT
+ CREATE ERRFILENAME 0 , CFNAME_SIZE 255 + ALLOT
+
+\ DP><DDP
+
+VARIABLE CURSTR
+
+T: SAVEERR
+	DUP  SAVEERR? @ AND
+	IF 	SOURCE ERRTIB $! >IN_WORD @ ER>IN !
+		SOURCE-ID ERR&S-ID ! CURSTR @ ERR-LINE ! SAVEERR? OFF
+		CURFILENAME COUNT ERRFILENAME $!
+	THEN
+;
+
+VARIABLE CCOUT&OUTPUT
+VARIABLE CCOUTV_EMIT
+VARIABLE CCOUTV_TYPE
+
+0 VALUE CCOUT_#
+
+: ERROR_DO1
+
+	DUP 0= IF DROP BREAK
+	SAVEERR
+	CR ERRTIB COUNT TYPE CR
+\ ER>IN @ BEGIN SPACE 1- DUP 0 MAX 0= UNTIL
+	ERRTIB 1+ ER>IN @ $3F AND 0
+   ?DO COUNT 9 = IF 9 EMIT ELSE SPACE THEN  LOOP DROP
+ ." ^" \ DROP
+	CR ." ERR=" . 
+	CR  SP0 @ SP!   STATE 0!
+;
+
+' ERROR_DO1 ->DEFER ERROR_DO
+
+: MAIN_CYCLE
+ BEGIN	[COMPILE] [
+	&?MINUS 0!
+	['] QUIT CATCH
+	DUP $2BAE = IF DROP BREAK
+	ERROR_DO
+ AGAIN
+;
+
+T: BYE $2BAE THROW ;
+
+
+T: ' PARSE-NAME SFIND 0= IF -13 THROW THEN  ; \ ???????
+
+T: ['] '  LIT, ; IMMEDIATE
+
+: CHAR ( "<spaces>name" -- char ) \ 94
+ PARSE-NAME DROP C@ ;
+
+: >S, ( addr u -- addr addr1 u )
+  DP @ SWAP DUP ALLOT ;
+
+T: S, ( addr u -- ) >S, CMOVE ;
+
+: >S", ( addr u -- addr addr1 u ) 
+ DUP C, >S,   ;
+
+T: S", ( addr u -- ) 
+  >S", CMOVE ;
+
+DEFER SLIT,
+T: S"	[CHAR] " PARSE
+	STATE @ IF SLIT, THEN ; IMMEDIATE
+
+: (ABORT'') ROT
+ IF TYPE -2 THROW THEN
+ 2DROP
+;
+
+T: ABORT"
+	[COMPILE] S" ['] (ABORT'') COMPILE, ; IMMEDIATE
+
+: CRASH         ( -- ) 
+ TRUE                ABORT" <- is an Uninitialized execution vector." 
+ ;
+
+' CRASH TO 'CRASH
+
+: ?COMP ( -> )
+  STATE @ 0= IF -14 THROW THEN
+;
+
+: WORD ( char "<chars>ccc<char>" -- c-addr ) \ 94
+  PARSE PAD $!  PAD ;
+
+
+T: EXIT, $C3 C, ;
+
+THS> CR  .( $18b ' EXIT, #THEADER EXIT ) 1 TO TLASTFLG
+
+: BRANCH, ( A -- ) \ ZZZZ IF  THEN
+   0xE9 C,
+  DUP IF HERE 4 + - THEN ,  \  DP @ TO LAST-HERE
+;
+
+T: ?BRANCH, ( A -- )
+   DROPZ,
+     0x0F C,  0x84 C,
+  DUP IF HERE 4 + - THEN , \ DP @ TO LAST-HERE
+;
+
+: >ORESOLVE1 ( A, N -- )
+    HERE
+    OVER -
+    SWAP 4 - !
+;
+
+: >ORESOLVE ( A, N -- )
+ DUP	IF_FLAG =	IF   DROP >ORESOLVE1 BREAK
+	HEAD_FLAG <>	IF -2007 THROW THEN \ ABORT" Conditionals not paired"
+		>ORESOLVE1
+;
+
+T: ." [COMPILE] S" ['] TYPE COMPILE, ; IMMEDIATE
+
+: ALIGN-NOP ( n -- )
+\ выровнять HERE на n и заполнить NOP
+  HERE DUP ROT 2DUP
+  MOD DUP IF - + ELSE 2DROP THEN
+  OVER - DUP ALLOT 0x90 FILL
+;
+
+T: BEGIN ?COMP HERE BEGIN_FLAG ; IMMEDIATE
+T: UNTIL ?COMP BEGIN_FLAG <> IF -22 THROW THEN  ?BRANCH, ; IMMEDIATE
+T: AGAIN ?COMP BEGIN_FLAG <> IF -22 THROW THEN   BRANCH, ; IMMEDIATE
+: AHEAD, HERE BRANCH,	HERE HEAD_FLAG ;
+T: AHEAD ?COMP	AHEAD, ; IMMEDIATE
+T: IF	?COMP	HERE ?BRANCH,	HERE  IF_FLAG ; IMMEDIATE
+T: THEN ( A, N -- ) ?COMP   >ORESOLVE ; IMMEDIATE
+T: ELSE   ( BO BI ADDR ? -- 0 0 ADDR1 ?1 )
+  [COMPILE] AHEAD CS-SWAP [COMPILE] THEN ; IMMEDIATE
+
+T: WHILE  [COMPILE] IF  CS-SWAP ; IMMEDIATE
+T: REPEAT [COMPILE] AGAIN [COMPILE] THEN ; IMMEDIATE
+
+VARIABLE 'LEAVE ( --- a-addr)
+\ This variable is used for LEAVE address resolution.
+
+T: LEAVE ( --- )
+\ Runtime: leave the matching DO LOOP immediately.
+\ All places where a leave address for the loop is needed are in a linked
+\ list, starting with 'LEAVE variable, the other links in the cells where
+\ the leave addresses will come.
+  ['] (LEAVE) COMPILE,
+	HERE 'LEAVE @ DUP IF OVER - NEGATE THEN
+	W, 'LEAVE ! \   0 TO LASTPTC 
+; IMMEDIATE
+
+T: DO            \ Run: n1|u1 n2|u2 -- ; R: -- loop-sys           6.1.1240
+\ *G Begin a *\fo{DO ... LOOP} construct. Takes the end-value and
+\ ** start-value from the stack.
+  ['] (DO) COMPILE,
+  'LEAVE @ 'LEAVE 0!
+ HERE 3
+; IMMEDIATE
+
+T: ?DO           \ Run: n1|u1 n2|u2 -- ; R: -- | loop-sys ; 6.2.0620
+\ *G Compile a *\fo{DO} which will only begin loop execution if
+\ ** the loop parameters do not specify an interation count of 0.
+  ['] (?DO) COMPILE,
+  'LEAVE @ HERE 0 W, 'LEAVE ! HERE 3
+; IMMEDIATE
+
+: RESOLVE-LEAVE
+\ Resolve the references to the leave addresses of the loop.
+\ EXIT
+          'LEAVE @
+        BEGIN DUP
+	WHILE
+    DUP DUP
+    W@ DUP      \ alv alv alv@ alv@
+    IF -  OVER	\ alv alv@-alv	alv
+    ELSE  SWAP  \ alv  0	alv
+    THEN  HERE - NEGATE  \ alv  alv' here-alv
+    ROT W!  \ alv'
+
+	REPEAT DROP ;
+
+T: LOOP          \ Run: -- ; R: loop-sys1 -- | loop-sys2         6.1.1800
+\ *G The closing statement of a *\fo{DO ... LOOP} construct.
+\ ** Increments the index and terminates when the index crosses
+\ ** the limit.
+  3 ?PAIRS
+  $4FF W, $24 C, \ inc dword [esp]
+  HERE -
+  6 - $F C, $81 C, , \ jno near
+  $1024648D , \ lea rsp, 16 [rsp]
+	RESOLVE-LEAVE
+	'LEAVE !
+ ; IMMEDIATE
+
+T: +LOOP         \ Run: n -- ; R: loop-sys1 -- | loop-sys2       6.1.0140
+\ *G As *\fo{LOOP} except that you specify the increment on the
+\ ** stack. The action of *\fo{n +LOOP} is peculiar when n is
+\ ** negative:
+\ *C   -1 0 ?DO  i .  -1 +LOOP
+\ *P prints *\fo{0 -1}, whereas:
+\ *C   0 0 ?DO  i .  -1 +LOOP
+\ *P prints nothing. This a result of the mathematical trick used
+\ ** to detect the terminating condition. To prevent confusion
+\ ** avoid using *\fo{n +LOOP} with negative *\i{n}.
+  3 ?PAIRS
+  1 C, 4 C, $24 C,  \ add	%eax,(%rsp)
+  dropl,
+  HERE - 6 - $F C, $81 C, , \ jno near
+  $1024648D , \ lea esp, 16 [esp]
+	." <"  RESOLVE-LEAVE ." >"
+	 'LEAVE !
+; IMMEDIATE
+
+T: I
+ XDUP,
+ 0x8B C, 0x4 C, 0x24 C,		\ mov     (%rsp),%eax
+ 0x3 C, 0x44 C, 0x24 C, 0x8 C,	\ add     0x08(%rsp),%eax
+
+ ; IMMEDIATE
+
+T: CLIT, ( adr len -- [ adr len ] )
+	2>R  HERE 5 + 
+	AHEAD,    \ 0if
+	2R> S",
+	>ORESOLVE \ then
+	LIT,
+;
+
+T: CLITERAL ( addr -- ) 
+  STATE @ IF COUNT CLIT, THEN ; IMMEDIATE
+
+T: C"
+  [CHAR] " WORD [COMPILE] CLITERAL
+; IMMEDIATE
+
+T: SLIT,0 ( adr len -- [ adr len ] )
+	CLIT, ['] COUNT COMPILE, ;
+
+' SLIT,0 ' SLIT, 5 + L! \  >BODY L!
+
+
+
+: GET-CURRENT ( -- wid ) \ 94 SEARCH
+  CURRENT @ ;
+
+: SET-CURRENT ( wid -- ) \ 94 SEARCH
+  CURRENT ! ;
+
+0 VALUE YDP_FL
+\ : YDP_FL  &YDP_FL @ ;
+VARIABLE YDP
+VARIABLE YDP0
+
+: YDP><DP
+  YDP @ DP @
+  YDP ! DP ! ;
+
+: ?YDP><DP
+ YDP_FL \ IS-TEMP-WL 0= AND
+ IF YDP><DP
+ THEN ;
+
+0 VALUE VIEW_LINK
+
+VARIABLE LAST-CFA
+CREATE WARNING 1 ,
+CREATE NEEDUNIQUE  0 ,
+
+: SBUILD ( addr u -- )
+  ?YDP><DP
+	HERE 0 , DUP LAST-CFA !
+	0 W,   ( flags )
+	CURSTR @ W,
+	-ROT WARNING @ NEEDUNIQUE @ OR
+	IF 2DUP GET-CURRENT SEARCH-WORDLIST
+	   DUP NEEDUNIQUE @ AND
+	   ABORT"  unique is need"
+	   IF ( NOUNIQUE ) DROP 2DUP TYPE ."  isn't unique" CR THEN
+	THEN
+	 CURRENT @ @ ,
+	HERE LAST !
+	S", 
+	ALIGN
+	?YDP><DP
+    HERE SWAP ! ( ......... cfa )
+;
+
+: SMUDGE LAST @ CURRENT @ ! ;
+
+T: SHEADER  SBUILD SMUDGE ;
+
+T: HEADER  PARSE-NAME SHEADER ;
+
+T: BUILD  PARSE-NAME SBUILD ;
+
+CREATE &DOCONSTANT	' DOCONSTANT ,
+CREATE &DOVALUE		' DOVALUE ,
+CREATE &DOCREATE	' DOCREATE ,
+CREATE &DOVECT		' DOVECT ,
+
+T: CONSTANT  ( n -- )	HEADER &DOCONSTANT @ COMPILE, , ;
+
+T: VALUE ( n -- )	HEADER &DOVALUE	@ COMPILE, , ;
+
+: CREATED  SHEADER
+  HERE 3 - ALIGNED 3 + DP ! HERE LAST @ NAME>C !
+ &DOCREATE @ COMPILE, ;
+
+
+T: CREATE	PARSE-NAME CREATED ;
+
+T: VARIABLE	CREATE 0 , ;
+
+T: ->DEFER ( cfa -- )	HEADER 	&DOVECT @ COMPILE, , ;
+
+T: DEFER	( -- )  ['] CRASH  ->DEFER ;
+
+T: #DEFINE  BUILD SMUDGE &DOCONSTANT @ COMPILE, INTERPRET , ; 
+
+
+: DEFER@ ( xt1 i?? i?? xt2 )
+\ xt2 is the execution token xt1 is set to execute. An ambiguous condition exists if xt1 is not
+\ the execution token of a word defined by DEFER, or if xt1 has not been set to execute an
+  >BODY @ ;
+: DEFER! ( xt2 xt1 i?? i?? )
+\ Set the word xt1 to execute xt2. An ambiguous condition exists if xt1 is not for a word
+\ defined by DEFER.
+  >BODY ! ;
+
+T: TO '
+ STATE @
+ IF
+  >BODY  LIT, ['] !
+   COMPILE,
+ BREAK
+ DEFER!  ; IMMEDIATE
+
+: (DOES>)
+ R> reladdr HERE >R
+	LAST @ NAME>  DP !
+	COMPILE,
+ R> DP !
+;
+
+T: DOES>
+ ['] (DOES>)	COMPILE,
+ [COMPILE] R> ['] reladdr COMPILE,
+; IMMEDIATE
+
+T: \ SOURCE NIP >IN ! ; IMMEDIATE
+
+T: ( [CHAR] ) PARSE 2DROP ; IMMEDIATE
+T: .( [CHAR] ) PARSE TYPE ; IMMEDIATE
+
+T: [CHAR] ?COMP CHAR LIT, ; IMMEDIATE
+
+: [DEFINED] ( -- f ) \ "name"
+  PARSE-NAME SFIND  IF DROP TRUE ELSE 2DROP FALSE THEN
+; IMMEDIATE
+
+: [UNDEFINED]  ( -- f )   [COMPILE] [DEFINED] 0= ; IMMEDIATE
+: \? ( f -- ) IF [COMPILE] \ THEN ; IMMEDIATE
+T: \+ [COMPILE] [UNDEFINED]	[COMPILE] \? ; IMMEDIATE
+T: \- [COMPILE] [DEFINED]	[COMPILE] \? ; IMMEDIATE
+
+: FIND ( c-addr -- c-addr 0 | xt 1 | xt -1 ) \ 94 SEARCH
+  DUP >R COUNT SFIND
+  DUP 0= IF NIP NIP R> SWAP ELSE RDROP THEN
+;
+
+: GET-ORDER ( -- widn ... wid1 n ) \ 94 SEARCH
+  SP@ >R 0 >R
+  CONTEXT
+  BEGIN DUP @ ?DUP
+  WHILE >R CELL+
+  REPEAT  DROP
+  BEGIN R>
+ DUP 0=
+  UNTIL DROP
+  R> SP@ - 4 /
+ 1-
+;
+
+: BLANK $20 FILL ;
+
+: ID. ( NFA[E] -> )  COUNT TYPE ;
+
+T: LATEST ( -> NFA )    CURRENT @ @ ;
+
+\ : [COMPILE] ' COMPILE, ; IMMEDIATE
+
+T: [COMPILE] ' COMPILE, ; IMMEDIATE
+
+T: POSTPONE
+  ?COMP
+  PARSE-NAME SFIND DUP
+ 0=	IF -13 THROW THEN
+ 1 = 	IF	COMPILE,
+	ELSE	LIT, ['] COMPILE, COMPILE,
+	THEN
+; IMMEDIATE
+
+T: BREAK  EXIT, [COMPILE] THEN ; IMMEDIATE
+
+: UPPER ( A L -- )
+         OVER + SWAP
+         ?DO I C@ DUP [CHAR] Z U>
+            IF  0xDF AND
+            THEN  I C!
+         LOOP ;
+
+T: 1RP@  ['] RP@   COMPILE,
+         ['] CELL+ COMPILE,  ; IMMEDIATE
+
+T: 2RP@  [COMPILE] 1RP@
+         ['] CELL+ COMPILE,  ; IMMEDIATE
+
+T: 3RP@  [COMPILE] 2RP@
+         ['] CELL+ COMPILE,  ; IMMEDIATE
+
+T: 4RP@  [COMPILE] 3RP@
+         ['] CELL+ COMPILE,  ; IMMEDIATE
+
+T: VOC-NAME. ( wid -- )
+  DUP CELL+ CELL+ @ DUP
+ IF ID. DROP BREAK
+   DROP ." <NONAME>:" U. 
+;
+
+: VOCS
+        VOC-LIST
+        BEGIN @ DUP WHILE
+               DUP CELL-  VOC-NAME. SPACE
+        REPEAT
+        DROP
+;
+
+VARIABLE RP0
+
+: WORDLIST ( --- wid)
+  HERE	0 , 
+  HERE  VOC-LIST @ , VOC-LIST !
+	0 ,
+\ Make a new wordlist and give its address.
+;
+
+T: VOCABULARY ( "<spaces>name" -- )
+  WORDLIST
+  CREATE DUP ,
+   CELL+ \ link
+   CELL+ LAST @ SWAP ! \ 
+   DOES> @ CONTEXT ! ;
+
+VARIABLE CONTEXTT
+
+T: VOCABULARYY ( "<spaces>name" -- )
+  WORDLIST
+  CREATE DUP ,
+   CELL+ \ link
+   CELL+ LAST @ SWAP ! \ 
+   DOES> @ CONTEXTT ! ;
+
+T: ALSO ( --- )
+\ Duplicate the last wordlist in the search order.
+ CONTEXT CONTEXT  CELL+ CONTEXT_SIZE CELL-  CMOVE> ;
+
+
+T: FORTH FORTH-WORDLIST CONTEXT ! ;
+
+T: ONLY ( --- )
+ FORTH CONTEXT CELL+ 0! ;
+
+T: PREVIOUS ( --- )
+\ Remove the last wordlist from search order.
+ CONTEXT CELL+ CONTEXT CONTEXT_SIZE CMOVE  ;
+
+: SET-ORDER
+  DUP -1 = IF DROP ONLY BREAK
+  DUP 0= IF CONTEXT ! BREAK
+  0
+  DO CONTEXT I CELLS +
+     DUP CELL+ 0!  !
+  LOOP
+;
+
+T: ORDER ( -- ) \ 94 SEARCH EXT
+  GET-ORDER ." Context: "
+  0 ?DO VOC-NAME. SPACE LOOP CR
+  ." Current: " GET-CURRENT VOC-NAME. CR
+;
+
+T: HEX HEX ;
+
+: ALIAS  ( cfa -- ) 
+ PARSE-NAME SHEADER
+ LAST @  NAME>C !
+;
+
+T: : BUILD  ] ;
+
+T: ; ?COMP  EXIT,
+ SMUDGE
+ [COMPILE] [ ; IMMEDIATE
+
+1 [IF]
+T: FIELD  ( offset size "new-name< >" -- offset+size )
+      : OVER
+        DUP IF   DUP  LIT,  ['] + COMPILE,
+            THEN DROP
+       [COMPILE] ;
+       + ;  
+[ELSE]
+T: FIELD
+  CREATE OVER , + 
+  DOES> @ +
+;
+[THEN]
+
+1 CONSTANT &IMMEDIATE
+
+T: IMMEDIATE
+  &IMMEDIATE LAST @ NAME>F OR!
+;
+
+1 VALUE R/O ( -- fam ) \ 94 FILE
+2 VALUE W/O ( -- fam ) \ 94 FILE
+3 VALUE R/W ( -- fam ) \ 94 FILE
+
+VARIABLE EMITVAR
+
+DEFER _OPEN-FILE
+DEFER CLOSE-FILE-DROP
+DEFER _READ-FILE ( a n st -- read-n ) 
+
+: CLOSE-FILE CLOSE-FILE-DROP 0 ;
+
+CREATE FILENAMEBUF $101 ALLOT
+
+: >EFIFILENAME0 ( adr1 len -- adr ) FILENAMEBUF $! FILENAMEBUF ; 
+' >EFIFILENAME0 ->DEFER >EFIFILENAME
+
+: OPEN-FILE ( c-addr u fam -- fileid ior )
+ DROP >EFIFILENAME _OPEN-FILE 0 ;
+
+: READ-FILE ( c-addr u1 fileid -- u2 ior ) \ 94 FILE
+  _READ-FILE  0 ;
+
+0 VALUE c-addr
+0 VALUE u1
+0 VALUE fileid
+
+DEFER READ-CHAR
+
+: READ-LINE ( c-addr u1 fileid -- u2 flg ior ) \ 94 FILE
+\ CR ." READ-LINE=<" 3DUP H. H. H. ." >"
+ TO fileid
+ TO u1
+ DUP
+ TO c-addr
+  BEGIN DUP c-addr - u1 U< 
+  WHILE fileid READ-CHAR
+   DUP  -1  = IF DROP c-addr - DUP 0<>  0  BREAK
+   DUP  0xA = IF DROP c-addr -  -1  0  BREAK
+\   DUP  0xD = IF DROP c-addr -  -1  0  BREAK
+    DUP  0xD = IF DROP ELSE  OVER C! 1+ THEN
+  REPEAT
+  c-addr -  -1 0
+;
+
+DEFER MALLOC
+DEFER FREEDROP
+
+: ALLOCATE MALLOC DUP 0< ;
+: FREE FREEDROP 0 ;
+
+: FREFILL ( h -- flag )
+  TIB TC/L ROT
+ READ-LINE
+ THROW
+  SWAP
+  #TIB !  0 >IN ! CURSTR 1+!
+  0 SOURCE + C!
+ DUP IF <PRE> THEN
+;
+
+: REFILL ( -- flag ) \ 94 FILE EXT
+  SOURCE-ID  0 > IF ( included text )
+  SOURCE-ID
+ FREFILL
+  EXIT  THEN
+  QUERY TRUE
+;
+
+: FQUIT
+ BEGIN  REFILL
+
+ WHILE  INTERPRET
+ REPEAT ;

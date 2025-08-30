@@ -1,0 +1,54 @@
+
+: CFNAME-SET  ( adr len -- )
+ DUP 1+ >R  CURFILENAME CURFILENAME R@ + CFNAME_SIZE R> -
+ CMOVE> CURFILENAME $! ;
+
+: CFNAME-FREE  ( -- )
+ CURFILENAME COUNT + CURFILENAME
+ CFNAME_SIZE CURFILENAME C@ - 255 +  CMOVE ;
+
+
+: INCLUDE-FILE ( i*x fileid -- j*x ) \ 94 FILE
+  TIB >R >IN @ >R #TIB @ >R SOURCE-ID >R
+ CURSTR @ >R
+  C/L 2 +  ALLOCATE THROW  TO TIB
+  TO SOURCE-ID
+  CURSTR 0!  
+ ['] FQUIT CATCH  SAVEERR
+ DUP  IF cr ." in <" CURFILENAME COUNT TYPE ." >:" CURSTR @ . THEN
+
+  TIB FREE DROP
+  SOURCE-ID CLOSE-FILE DROP
+  R> CURSTR ! R> TO SOURCE-ID R> #TIB ! R> >IN ! R> TO TIB
+
+   THROW  
+;
+
+
+T: VIEW_{
+?YDP><DP
+   HERE VIEW_LINK , TO VIEW_LINK  0 ,
+?YDP><DP
+;
+
+T: }VIEW
+?YDP><DP
+   HERE  VIEW_LINK , TO VIEW_LINK -1 ,
+   CURFILENAME COUNT S",
+?YDP><DP
+;
+
+T: INCLUDED  ( c-addr u ---- )
+\ Open the file with name c-addr u and interpret all lines contained in it.
+	2DUP	R/O  OPEN-FILE THROW >R
+	CFNAME-SET
+        VIEW_{
+	R@ ['] INCLUDE-FILE CATCH
+	}VIEW
+	CFNAME-FREE
+	R> CLOSE-FILE DROP
+	THROW
+;
+
+
+: FLOAD  PARSE-NAME INCLUDED ;

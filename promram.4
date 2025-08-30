@@ -1,0 +1,137 @@
+
+\- THS> : THS> POSTPONE \ ;
+   1 TO YDP_FL
+
+1 ALIGN-BYTES !
+-1 TO OPTVALNEED
+
+' //.DO TO //.
+' GTYPE TO VGTYPE
+ 0x90000 ALLOCATE  THROW DUP  YDP0 ! YDP !
+
+0x30000 TO CODE-SIZE
+
+ HERE S" S" S", TO  C"_AL"
+
+ 'FSTART TO LOW_LIM
+   $10000 CONSTANT  STAKE_SIZE
+   $10000 CONSTANT RSTAKE_SIZE
+  'FDATA  D-DP !
+HERE T-DP !
+CODE-SIZE  ALLOCATE THROW
+  TO MSTR_IMG
+  MSTR_IMG DP !
+
+\ $b504	'FGLOB  SEG: .global
+
+$3000	'FSTART	SEG: .forth
+
+
+HERE MSTR_IMG - TO CODE-SIZE
+
+ ' THERE?B TO THERE?
+
+S" src/GHEADERS.4"  THS_CREATE
+
+ ' INCLUDED_AL TO G_INCLUDED
+\ ' INCLUDED TO G_INCLUDED
+THS> .( VIEW_{)
+
+\ .global	SEG_SET
+\ S" src/global.4" GINCLUDED
+\ S" src/global.4" INCLUDED
+
+.forth	SEG_SET
+
+T-ALIGN
+ 0 TO realmode
+ $e9 C, 0 L,  \ coldboot jmp,
+ pc to lblinitialRSP  8 allot0
+
+\ S" disk_nmt/duskos/" INPUT_PATH $!
+S" src/" OUTPUT_PATH $!
+
+S" disk_nmt/ForthSrc/" INPUT_PATH $!
+
+ S" kernel.fs" GINCLUDED
+ S" src_VARS.4" GINCLUDED
+
+ S" PRIM.4" GINCLUDED
+ S" HPROC.4" GINCLUDED
+ S" NUMB_IO.4" GINCLUDED
+ S" LITERAL.4" GINCLUDED
+ S" INTERP.4" GINCLUDED
+ S" dusk.4th" GINCLUDED
+
+ S" INCLUDE.4" GINCLUDED
+ S" fstart.4" GINCLUDED
+
+ S" src/" INPUT_PATH $!
+
+ : SPF_START
+  FSTART EXIT
+
+ S" autoexec.4th"  ['] INCLUDED CATCH
+  ?DUP
+    IF ERROR_DO
+    THEN
+;
+
+   xcode spf ' SPF_START absjmp,
+
+ THS::
+ THS_CLOSE 
+
+ S" GHEADERS.4" G_INCLUDED
+
+ S" disk_nmt/duskos/" INPUT_PATH $!
+
+ S" coldboot.fs" GINCLUDED
+
+
+pc L2 pc>addr L!
+
+ S" src/xcomp/lo.fs" BINFILE, $20 C, 
+ S" src/xcomp/hal1.fs" BINFILE, $20 C,
+ S" src/xcomp/hal2.fs" BINFILE, $20 C,
+ S" src/xcomp/hal3.fs" BINFILE, $20 C,
+ S" src/xcomp/hal4.fs" BINFILE, $20 C,
+ S" src/xcomp/hal5.fs" BINFILE, $20 C,
+ S" src/xcomp/boot.fs" BINFILE, $20 C,
+ S" src/xcomp/str.fs" BINFILE, $20 C,
+ S" src/xcomp/type.fs" BINFILE, $20 C,
+ S" src/xcomp/struct.fs" BINFILE, $20 C,
+ S" src/xcomp/bm.fs" BINFILE, $20 C,
+ S" src/xcomp/stream.fs" BINFILE, $20 C,
+ S" src/xcomp/core.fs" BINFILE, $20 C,
+ S" src/xcomp/drive.fs" BINFILE, $20 C,
+ S" src/xcomp/secwin.fs" BINFILE, $20 C,
+ S" src/xcomp/drvstr.fs" BINFILE, $20 C, 
+ S" src/xcomp/fat.fs" BINFILE, $20 C, 
+ S" src/xcomp/efi.fs" BINFILE, $20 C, 
+ S" src/xcomp/devpath.fs" BINFILE, $20 C,
+ S" src/xcomp/image.fs" BINFILE, $20 C,
+ S" src/xcomp/blkio.fs" BINFILE, $20 C,
+ S" src/xcomp/glue.fs" BINFILE,   
+ .( kernellen=) HERE DUP MH. to kernellen
+kernellen  SYSVARSOFFSET U>
+[IF] cr .( kernellen>SYSVARSOFFSET) ABORT
+[THEN]
+
+ kernellen $FFF + $FFF ANDC DUP pe $190 + L!
+  $1000 + pe $D0 + l!
+ kernellen pe $9c + l!
+ kernellen pe $198 + l! ( mach )
+ PEAMD64 pe $84 + w! ( )
+
+  TLAST M@ FORTH-WORDLIST !
+  TVIEW_LINK TO VIEW_LINK
+
+
+'FSTART T> HERE 'FSTART - S" forth.efi" EFI_CREATE
+ 
+EFI_CLOSE
+
+\EOF
+
+sudo apt-get install vbindiff

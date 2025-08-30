@@ -1,0 +1,658 @@
+;/
+;/\ VECT <SET-EXC-HANDLER> \ установить обработчик аппаратных исключений
+;/
+;/T: HERE DP @ ;
+
+HERE:
+	call	DP	# 2522 e8 81 ed ff ff 
+	call	load	# 2527 e8 98 dc ff ff 
+	ret		# 252c c3 
+;/
+;/T: COMPILE, ( cfa -- )
+;/  0xE8 C, \ CALL
+
+
+COMPILEcom:
+/*	sub	$0x04,%esi	# 252d 	*/.byte 0x83,0xEE,0x4
+/*	mov	%eax,(%rsi,%rbp,1)	# 2530 	*/.byte 0x89,0x4,0x2E
+/*	mov	$0xE8,%eax	# 2533 	*/.byte 0xB8,0xE8,0x0,0x0,0x0
+	call	ccom	# 2538 e8 37 dd ff ff 
+;/  HERE 4 + - ,
+	call	HERE	# 253d e8 e0 ff ff ff 
+/*	sub	$0x04,%esi	# 2542 	*/.byte 0x83,0xEE,0x4
+/*	mov	%eax,(%rsi,%rbp,1)	# 2545 	*/.byte 0x89,0x4,0x2E
+/*	mov	$0x4,%eax	# 2548 	*/.byte 0xB8,0x4,0x0,0x0,0x0
+	call	add	# 254d e8 6a db ff ff 
+	call	sub	# 2552 e8 79 db ff ff 
+	call	com	# 2557 e8 d0 dc ff ff 
+;/;
+	ret		# 255c c3 
+;/
+;/T: DUP>R
+;/  $50 C, \ Push    %rax
+
+
+DUPgreatR:
+/*	sub	$0x04,%esi	# 255d 	*/.byte 0x83,0xEE,0x4
+/*	mov	%eax,(%rsi,%rbp,1)	# 2560 	*/.byte 0x89,0x4,0x2E
+/*	mov	$0x50,%eax	# 2563 	*/.byte 0xB8,0x50,0x0,0x0,0x0
+	call	ccom	# 2568 e8 7 dd ff ff 
+;/; IMMEDIATE
+	ret		# 256d c3 
+;/
+;/T: >R 
+;/ $50 C,  \ Push    %rax
+
+
+greatR:
+/*	sub	$0x04,%esi	# 256e 	*/.byte 0x83,0xEE,0x4
+/*	mov	%eax,(%rsi,%rbp,1)	# 2571 	*/.byte 0x89,0x4,0x2E
+/*	mov	$0x50,%eax	# 2574 	*/.byte 0xB8,0x50,0x0,0x0,0x0
+	call	ccom	# 2579 e8 f6 dc ff ff 
+;/  DROPL,
+	call	DROPLcom	# 257e e8 37 f3 ff ff 
+;/; IMMEDIATE
+	ret		# 2583 c3 
+;/
+;/T: R>
+;/ XDUP, \ ['] DUP COMPILE,
+
+
+Rgreat:
+	call	XDUPcom	# 2584 e8 c3 f3 ff ff 
+;/ $58 C,  \ POP    %rax
+/*	sub	$0x04,%esi	# 2589 	*/.byte 0x83,0xEE,0x4
+/*	mov	%eax,(%rsi,%rbp,1)	# 258c 	*/.byte 0x89,0x4,0x2E
+/*	mov	$0x58,%eax	# 258f 	*/.byte 0xB8,0x58,0x0,0x0,0x0
+	call	ccom	# 2594 e8 db dc ff ff 
+;/; IMMEDIATE
+	ret		# 2599 c3 
+;/
+;/T: R@
+;/ ['] DUP COMPILE,
+
+
+Rload:
+/*	sub	$0x04,%esi	# 259a 	*/.byte 0x83,0xEE,0x4
+/*	mov	%eax,(%rsi,%rbp,1)	# 259d 	*/.byte 0x89,0x4,0x2E
+/*	mov	$0x168,%eax	# 25a0 	*/.byte 0xB8,0x68,0x1,0x0,0x0
+	call	COMPILEcom	# 25a5 e8 83 ff ff ff 
+;/ 0x8B C, 0x4 C, 0x24 C, \ mov	(%rsp),%eax
+/*	sub	$0x04,%esi	# 25aa 	*/.byte 0x83,0xEE,0x4
+/*	mov	%eax,(%rsi,%rbp,1)	# 25ad 	*/.byte 0x89,0x4,0x2E
+/*	mov	$0x8B,%eax	# 25b0 	*/.byte 0xB8,0x8B,0x0,0x0,0x0
+	call	ccom	# 25b5 e8 ba dc ff ff 
+/*	sub	$0x04,%esi	# 25ba 	*/.byte 0x83,0xEE,0x4
+/*	mov	%eax,(%rsi,%rbp,1)	# 25bd 	*/.byte 0x89,0x4,0x2E
+/*	mov	$0x4,%eax	# 25c0 	*/.byte 0xB8,0x4,0x0,0x0,0x0
+	call	ccom	# 25c5 e8 aa dc ff ff 
+/*	sub	$0x04,%esi	# 25ca 	*/.byte 0x83,0xEE,0x4
+/*	mov	%eax,(%rsi,%rbp,1)	# 25cd 	*/.byte 0x89,0x4,0x2E
+/*	mov	$0x24,%eax	# 25d0 	*/.byte 0xB8,0x24,0x0,0x0,0x0
+	call	ccom	# 25d5 e8 9a dc ff ff 
+;/; IMMEDIATE
+	ret		# 25da c3 
+;/
+;/T: RDROP
+;/ $24648D48 , $08 C,  \  	lea    0x8(%rsp),%rsp
+
+
+RDROP:
+/*	sub	$0x04,%esi	# 25db 	*/.byte 0x83,0xEE,0x4
+/*	mov	%eax,(%rsi,%rbp,1)	# 25de 	*/.byte 0x89,0x4,0x2E
+/*	mov	$0x24648D48,%eax	# 25e1 	*/.byte 0xB8,0x48,0x8D,0x64,0x24
+	call	com	# 25e6 e8 41 dc ff ff 
+/*	sub	$0x04,%esi	# 25eb 	*/.byte 0x83,0xEE,0x4
+/*	mov	%eax,(%rsi,%rbp,1)	# 25ee 	*/.byte 0x89,0x4,0x2E
+/*	mov	$0x8,%eax	# 25f1 	*/.byte 0xB8,0x8,0x0,0x0,0x0
+	call	ccom	# 25f6 e8 79 dc ff ff 
+;/; IMMEDIATE
+	ret		# 25fb c3 
+;/
+;/: LIT,0 ( n -- )
+;/\ compile code for a literal
+;/  ['] DUP  COMPILE,
+
+
+LITcom0:
+/*	sub	$0x04,%esi	# 25fc 	*/.byte 0x83,0xEE,0x4
+/*	mov	%eax,(%rsi,%rbp,1)	# 25ff 	*/.byte 0x89,0x4,0x2E
+/*	mov	$0x168,%eax	# 2602 	*/.byte 0xB8,0x68,0x1,0x0,0x0
+	call	COMPILEcom	# 2607 e8 21 ff ff ff 
+;/  $c0c7 W,  , \ MOV EAX, #
+/*	sub	$0x04,%esi	# 260c 	*/.byte 0x83,0xEE,0x4
+/*	mov	%eax,(%rsi,%rbp,1)	# 260f 	*/.byte 0x89,0x4,0x2E
+/*	mov	$0xC0C7,%eax	# 2612 	*/.byte 0xB8,0xC7,0xC0,0x0,0x0
+	call	wcom	# 2617 e8 34 dc ff ff 
+	call	com	# 261c e8 b dc ff ff 
+;/;
+	ret		# 2621 c3 
+;/
+;/' LIT,0 ->DEFER LIT,
+
+
+LITcom:
+	call	DOVECT	# 2622 e8 2c ea ff ff 
+
+	DD 0x25FC
+	DB 0x0,0x0,0x0,0x0
+;/
+;/
+;/: NUMBER,      ( d -- )
+;/                DOUBLE? 0= IF DROP THEN
+
+NUMBERcom:
+	call	DOUBLEque	# 262f e8 ea fc ff ff 
+/*	sub	$0x01,%eax	# 2634 	*/.byte 0x83,0xE8,0x1
+/*	sbb	%eax,%eax	# 2637 	*/.byte 0x19,0xC0
+	test	%eax,%eax	# 2639 85 c0 
+/*	mov	(%rsi,%rbp,1),%eax	# 263b 	*/.byte 0x8B,0x4,0x2E
+/*	lea	0x04(bp),%esi	# 263e 	*/.byte 0x67,0x8D,0x76,0x4
+/*	jz	NUMBERcom+0x1e 	# 2642 	*/.byte 0xF,0x84,0x5,0x0,0x0,0x0
+	call	drop	# 2648 e8 2f db ff ff 
+;/                STATE @
+/*	sub	$0x04,%esi	# 264d 	*/.byte 0x83,0xEE,0x4
+/*	mov	%eax,(%rsi,%rbp,1)	# 2650 	*/.byte 0x89,0x4,0x2E
+/*	mov	$0xAFF,%eax	# 2653 	*/.byte 0xB8,0xFF,0xA,0x0,0x0
+	call	load	# 2658 e8 67 db ff ff 
+;/                IF      DOUBLE? IF  SWAP  LIT,  THEN
+	test	%eax,%eax	# 265d 85 c0 
+/*	mov	(%rsi,%rbp,1),%eax	# 265f 	*/.byte 0x8B,0x4,0x2E
+/*	lea	0x04(bp),%esi	# 2662 	*/.byte 0x67,0x8D,0x76,0x4
+/*	jz	NUMBERcom+0x60 	# 2666 	*/.byte 0xF,0x84,0x23,0x0,0x0,0x0
+	call	DOUBLEque	# 266c e8 ad fc ff ff 
+	test	%eax,%eax	# 2671 85 c0 
+/*	mov	(%rsi,%rbp,1),%eax	# 2673 	*/.byte 0x8B,0x4,0x2E
+/*	lea	0x04(bp),%esi	# 2676 	*/.byte 0x67,0x8D,0x76,0x4
+/*	jz	NUMBERcom+0x5b 	# 267a 	*/.byte 0xF,0x84,0xA,0x0,0x0,0x0
+	call	swap	# 2680 e8 b db ff ff 
+	call	LITcom	# 2685 e8 98 ff ff ff 
+;/                        LIT,
+	call	LITcom	# 268a e8 93 ff ff ff 
+;/                THEN
+;/;
+	ret		# 268f c3 
+;/
+;/: XXX-SLITERAL ( addr u -> d true | false ) 
+;/   NUMBER?
+
+
+XXXsubSLITERAL:
+	call	NUMBERque	# 2690 e8 ab fc ff ff 
+;/ IF NUMBER, TRUE  EXIT
+	test	%eax,%eax	# 2695 85 c0 
+/*	mov	(%rsi,%rbp,1),%eax	# 2697 	*/.byte 0x8B,0x4,0x2E
+/*	lea	0x04(bp),%esi	# 269a 	*/.byte 0x67,0x8D,0x76,0x4
+/*	jz	XXXsubSLITERAL+0x25 	# 269e 	*/.byte 0xF,0x84,0x11,0x0,0x0,0x0
+	call	NUMBERcom	# 26a4 e8 86 ff ff ff 
+/*	sub	$0x04,%esi	# 26a9 	*/.byte 0x83,0xEE,0x4
+/*	mov	%eax,(%rsi,%rbp,1)	# 26ac 	*/.byte 0x89,0x4,0x2E
+/*	mov	$0xFFFFFFFF,%eax	# 26af 	*/.byte 0xB8,0xFF,0xFF,0xFF,0xFF
+	ret		# 26b4 c3 
+;/ THEN
+;/   2DROP FALSE
+	call	_2DROP	# 26b5 e8 c2 ec ff ff 
+/*	sub	$0x04,%esi	# 26ba 	*/.byte 0x83,0xEE,0x4
+/*	mov	%eax,(%rsi,%rbp,1)	# 26bd 	*/.byte 0x89,0x4,0x2E
+/*	mov	$0x0,%eax	# 26c0 	*/.byte 0xB8,0x0,0x0,0x0,0x0
+;/;
+	ret		# 26c5 c3 
+;/
+;/: BIN-SLITERAL ( addr u -> d true | false )
+;/  BASE @ >R 2 BASE !
+
+
+BINsubSLITERAL:
+/*	sub	$0x04,%esi	# 26c6 	*/.byte 0x83,0xEE,0x4
+/*	mov	%eax,(%rsi,%rbp,1)	# 26c9 	*/.byte 0x89,0x4,0x2E
+/*	mov	$0xF35,%eax	# 26cc 	*/.byte 0xB8,0x35,0xF,0x0,0x0
+	call	load	# 26d1 e8 ee da ff ff 
+	Push	%rax	# 26d6 50 
+	call	drop	# 26d7 e8 a0 da ff ff 
+/*	sub	$0x04,%esi	# 26dc 	*/.byte 0x83,0xEE,0x4
+/*	mov	%eax,(%rsi,%rbp,1)	# 26df 	*/.byte 0x89,0x4,0x2E
+/*	mov	$0x2,%eax	# 26e2 	*/.byte 0xB8,0x2,0x0,0x0,0x0
+/*	sub	$0x04,%esi	# 26e7 	*/.byte 0x83,0xEE,0x4
+/*	mov	%eax,(%rsi,%rbp,1)	# 26ea 	*/.byte 0x89,0x4,0x2E
+/*	mov	$0xF35,%eax	# 26ed 	*/.byte 0xB8,0x35,0xF,0x0,0x0
+	call	save	# 26f2 e8 e9 da ff ff 
+;/  XXX-SLITERAL
+	call	XXXsubSLITERAL	# 26f7 e8 94 ff ff ff 
+;/  R> BASE !
+	call	dup	# 26fc e8 67 da ff ff 
+	pop	%rax	# 2701 58 
+/*	sub	$0x04,%esi	# 2702 	*/.byte 0x83,0xEE,0x4
+/*	mov	%eax,(%rsi,%rbp,1)	# 2705 	*/.byte 0x89,0x4,0x2E
+/*	mov	$0xF35,%eax	# 2708 	*/.byte 0xB8,0x35,0xF,0x0,0x0
+	call	save	# 270d e8 ce da ff ff 
+;/;
+	ret		# 2712 c3 
+;/
+;/: HHH-SLITERAL ( addr u -> d true | false )
+;/  BASE @ >R HEX
+
+
+HHHsubSLITERAL:
+/*	sub	$0x04,%esi	# 2713 	*/.byte 0x83,0xEE,0x4
+/*	mov	%eax,(%rsi,%rbp,1)	# 2716 	*/.byte 0x89,0x4,0x2E
+/*	mov	$0xF35,%eax	# 2719 	*/.byte 0xB8,0x35,0xF,0x0,0x0
+	call	load	# 271e e8 a1 da ff ff 
+	Push	%rax	# 2723 50 
+	call	drop	# 2724 e8 53 da ff ff 
+/*	sub	$0x04,%esi	# 2729 	*/.byte 0x83,0xEE,0x4
+/*	mov	%eax,(%rsi,%rbp,1)	# 272c 	*/.byte 0x89,0x4,0x2E
+/*	mov	$0x10,%eax	# 272f 	*/.byte 0xB8,0x10,0x0,0x0,0x0
+/*	sub	$0x04,%esi	# 2734 	*/.byte 0x83,0xEE,0x4
+/*	mov	%eax,(%rsi,%rbp,1)	# 2737 	*/.byte 0x89,0x4,0x2E
+/*	mov	$0xF35,%eax	# 273a 	*/.byte 0xB8,0x35,0xF,0x0,0x0
+	call	save	# 273f e8 9c da ff ff 
+;/  2- SWAP 2+ SWAP
+/*	dec	%eax	# 2744 	*/.byte 0xFF,0xC8
+/*	dec	%eax	# 2746 	*/.byte 0xFF,0xC8
+	call	swap	# 2748 e8 43 da ff ff 
+/*	inc	%eax	# 274d 	*/.byte 0xFF,0xC0
+/*	inc	%eax	# 274f 	*/.byte 0xFF,0xC0
+	call	swap	# 2751 e8 3a da ff ff 
+;/  XXX-SLITERAL
+	call	XXXsubSLITERAL	# 2756 e8 35 ff ff ff 
+;/  R> BASE !
+	call	dup	# 275b e8 8 da ff ff 
+	pop	%rax	# 2760 58 
+/*	sub	$0x04,%esi	# 2761 	*/.byte 0x83,0xEE,0x4
+/*	mov	%eax,(%rsi,%rbp,1)	# 2764 	*/.byte 0x89,0x4,0x2E
+/*	mov	$0xF35,%eax	# 2767 	*/.byte 0xB8,0x35,0xF,0x0,0x0
+	call	save	# 276c e8 6f da ff ff 
+;/;
+	ret		# 2771 c3 
+;/
+;/
+;/: UPC  ( c -- c' )
+;/   DUP  [CHAR] a [CHAR] z 1+ WITHIN
+
+
+UPC:
+	call	dup	# 2772 e8 f1 d9 ff ff 
+/*	sub	$0x04,%esi	# 2777 	*/.byte 0x83,0xEE,0x4
+/*	mov	%eax,(%rsi,%rbp,1)	# 277a 	*/.byte 0x89,0x4,0x2E
+/*	mov	$0x61,%eax	# 277d 	*/.byte 0xB8,0x61,0x0,0x0,0x0
+/*	sub	$0x04,%esi	# 2782 	*/.byte 0x83,0xEE,0x4
+/*	mov	%eax,(%rsi,%rbp,1)	# 2785 	*/.byte 0x89,0x4,0x2E
+/*	mov	$0x7A,%eax	# 2788 	*/.byte 0xB8,0x7A,0x0,0x0,0x0
+/*	inc	%eax	# 278d 	*/.byte 0xFF,0xC0
+	call	WITHIN	# 278f e8 6d e9 ff ff 
+;/   IF  0x20 ANDC
+	test	%eax,%eax	# 2794 85 c0 
+/*	mov	(%rsi,%rbp,1),%eax	# 2796 	*/.byte 0x8B,0x4,0x2E
+/*	lea	0x04(bp),%esi	# 2799 	*/.byte 0x67,0x8D,0x76,0x4
+/*	jz	UPC+0x41 	# 279d 	*/.byte 0xF,0x84,0x10,0x0,0x0,0x0
+/*	sub	$0x04,%esi	# 27a3 	*/.byte 0x83,0xEE,0x4
+/*	mov	%eax,(%rsi,%rbp,1)	# 27a6 	*/.byte 0x89,0x4,0x2E
+/*	mov	$0x20,%eax	# 27a9 	*/.byte 0xB8,0x20,0x0,0x0,0x0
+	call	ANDC	# 27ae e8 e7 e7 ff ff 
+;/   THEN   ;
+	ret		# 27b3 c3 
+;/
+;/
+;/: SNUMBER ( addr len -- d1 )
+;/ NUMBER? THROW ;
+
+
+SNUMBER:
+	call	NUMBERque	# 27b4 e8 87 fb ff ff 
+	call	THROW	# 27b9 e8 38 f0 ff ff 
+	ret		# 27be c3 
+;/
+;/: NUMBER ( a1 -- d1 )
+;/\ Convert count delimited string at a1 into a double number.
+;/
+;/\  0 0 ROT COUNT >NUMBER THROW DROP
+;/
+;/ COUNT
+
+
+NUMBER:
+	call	COUNT	# 27bf e8 c9 e8 ff ff 
+;/ NUMBER? 0=
+	call	NUMBERque	# 27c4 e8 77 fb ff ff 
+/*	sub	$0x01,%eax	# 27c9 	*/.byte 0x83,0xE8,0x1
+/*	sbb	%eax,%eax	# 27cc 	*/.byte 0x19,0xC0
+;/ THROW ;
+	call	THROW	# 27ce e8 23 f0 ff ff 
+	ret		# 27d3 c3 
+;/
+;/
+;/: ?SLITERAL3_H  ( c-addr u -- ... )
+;/  DUP 1 >
+
+
+queSLITERAL3_H:
+	call	dup	# 27d4 e8 8f d9 ff ff 
+/*	sub	$0x04,%esi	# 27d9 	*/.byte 0x83,0xEE,0x4
+/*	mov	%eax,(%rsi,%rbp,1)	# 27dc 	*/.byte 0x89,0x4,0x2E
+/*	mov	$0x1,%eax	# 27df 	*/.byte 0xB8,0x1,0x0,0x0,0x0
+	call	great	# 27e4 e8 e6 e8 ff ff 
+;/     IF
+	test	%eax,%eax	# 27e9 85 c0 
+/*	mov	(%rsi,%rbp,1),%eax	# 27eb 	*/.byte 0x8B,0x4,0x2E
+/*	lea	0x04(bp),%esi	# 27ee 	*/.byte 0x67,0x8D,0x76,0x4
+/*	jz	queSLITERAL3_H+0x303 	# 27f2 	*/.byte 0xF,0x84,0xDF,0x2,0x0,0x0
+;/
+;/	 2DUP 2>R
+	call	_2DUP	# 27f8 e8 8a eb ff ff 
+	call	_2greatR	# 27fd e8 83 e9 ff ff 
+;/         OVER C@ [CHAR] - = DUP  &?MINUS !
+	call	over	# 2802 e8 99 d9 ff ff 
+	call	cload	# 2807 e8 c4 d9 ff ff 
+/*	sub	$0x04,%esi	# 280c 	*/.byte 0x83,0xEE,0x4
+/*	mov	%eax,(%rsi,%rbp,1)	# 280f 	*/.byte 0x89,0x4,0x2E
+/*	mov	$0x2D,%eax	# 2812 	*/.byte 0xB8,0x2D,0x0,0x0,0x0
+	call	equ	# 2817 e8 8a e8 ff ff 
+	call	dup	# 281c e8 47 d9 ff ff 
+/*	sub	$0x04,%esi	# 2821 	*/.byte 0x83,0xEE,0x4
+/*	mov	%eax,(%rsi,%rbp,1)	# 2824 	*/.byte 0x89,0x4,0x2E
+/*	mov	$0x231A,%eax	# 2827 	*/.byte 0xB8,0x1A,0x23,0x0,0x0
+	call	save	# 282c e8 af d9 ff ff 
+;/         IF    1 /STRING 
+	test	%eax,%eax	# 2831 85 c0 
+/*	mov	(%rsi,%rbp,1),%eax	# 2833 	*/.byte 0x8B,0x4,0x2E
+/*	lea	0x04(bp),%esi	# 2836 	*/.byte 0x67,0x8D,0x76,0x4
+/*	jz	queSLITERAL3_H+0x7c 	# 283a 	*/.byte 0xF,0x84,0x10,0x0,0x0,0x0
+/*	sub	$0x04,%esi	# 2840 	*/.byte 0x83,0xEE,0x4
+/*	mov	%eax,(%rsi,%rbp,1)	# 2843 	*/.byte 0x89,0x4,0x2E
+/*	mov	$0x1,%eax	# 2846 	*/.byte 0xB8,0x1,0x0,0x0,0x0
+	call	rslSTRING	# 284b e8 aa fa ff ff 
+;/         THEN
+;/
+;/         OVER W@ 0x7830 ( 0x) = 
+	call	over	# 2850 e8 4b d9 ff ff 
+	call	Wload	# 2855 e8 eb e6 ff ff 
+/*	sub	$0x04,%esi	# 285a 	*/.byte 0x83,0xEE,0x4
+/*	mov	%eax,(%rsi,%rbp,1)	# 285d 	*/.byte 0x89,0x4,0x2E
+/*	mov	$0x7830,%eax	# 2860 	*/.byte 0xB8,0x30,0x78,0x0,0x0
+	call	equ	# 2865 e8 3c e8 ff ff 
+;/         IF     HHH-SLITERAL
+	test	%eax,%eax	# 286a 85 c0 
+/*	mov	(%rsi,%rbp,1),%eax	# 286c 	*/.byte 0x8B,0x4,0x2E
+/*	lea	0x04(bp),%esi	# 286f 	*/.byte 0x67,0x8D,0x76,0x4
+/*	jz	queSLITERAL3_H+0xd9 	# 2873 	*/.byte 0xF,0x84,0x34,0x0,0x0,0x0
+	call	HHHsubSLITERAL	# 2879 e8 95 fe ff ff 
+;/		IF RDROP RDROP
+	test	%eax,%eax	# 287e 85 c0 
+/*	mov	(%rsi,%rbp,1),%eax	# 2880 	*/.byte 0x8B,0x4,0x2E
+/*	lea	0x04(bp),%esi	# 2883 	*/.byte 0x67,0x8D,0x76,0x4
+/*	jz	queSLITERAL3_H+0xc8 	# 2887 	*/.byte 0xF,0x84,0xF,0x0,0x0,0x0
+/*	lea	0x08(%rsp),%rsp	# 288d 	*/.byte 0x48,0x8D,0x64,0x24,0x8
+/*	lea	0x08(%rsp),%rsp	# 2892 	*/.byte 0x48,0x8D,0x64,0x24,0x8
+;/		ELSE -13 THROW
+/*	jmp	queSLITERAL3_H+0xd8 	# 2897 	*/.byte 0xE9,0x10,0x0,0x0,0x0
+/*	sub	$0x04,%esi	# 289c 	*/.byte 0x83,0xEE,0x4
+/*	mov	%eax,(%rsi,%rbp,1)	# 289f 	*/.byte 0x89,0x4,0x2E
+/*	mov	$0xFFFFFFF3,%eax	# 28a2 	*/.byte 0xB8,0xF3,0xFF,0xFF,0xFF
+	call	THROW	# 28a7 e8 4a ef ff ff 
+;/		THEN EXIT
+	ret		# 28ac c3 
+;/         THEN
+;/
+;/          OVER C@ [CHAR] $ = 
+	call	over	# 28ad e8 ee d8 ff ff 
+	call	cload	# 28b2 e8 19 d9 ff ff 
+/*	sub	$0x04,%esi	# 28b7 	*/.byte 0x83,0xEE,0x4
+/*	mov	%eax,(%rsi,%rbp,1)	# 28ba 	*/.byte 0x89,0x4,0x2E
+/*	mov	$0x24,%eax	# 28bd 	*/.byte 0xB8,0x24,0x0,0x0,0x0
+	call	equ	# 28c2 e8 df e7 ff ff 
+;/         IF 1+ SWAP 1- SWAP HHH-SLITERAL
+	test	%eax,%eax	# 28c7 85 c0 
+/*	mov	(%rsi,%rbp,1),%eax	# 28c9 	*/.byte 0x8B,0x4,0x2E
+/*	lea	0x04(bp),%esi	# 28cc 	*/.byte 0x67,0x8D,0x76,0x4
+/*	jz	queSLITERAL3_H+0x144 	# 28d0 	*/.byte 0xF,0x84,0x42,0x0,0x0,0x0
+/*	inc	%eax	# 28d6 	*/.byte 0xFF,0xC0
+	call	swap	# 28d8 e8 b3 d8 ff ff 
+/*	dec	%eax	# 28dd 	*/.byte 0xFF,0xC8
+	call	swap	# 28df e8 ac d8 ff ff 
+	call	HHHsubSLITERAL	# 28e4 e8 2a fe ff ff 
+;/		IF RDROP RDROP
+	test	%eax,%eax	# 28e9 85 c0 
+/*	mov	(%rsi,%rbp,1),%eax	# 28eb 	*/.byte 0x8B,0x4,0x2E
+/*	lea	0x04(bp),%esi	# 28ee 	*/.byte 0x67,0x8D,0x76,0x4
+/*	jz	queSLITERAL3_H+0x133 	# 28f2 	*/.byte 0xF,0x84,0xF,0x0,0x0,0x0
+/*	lea	0x08(%rsp),%rsp	# 28f8 	*/.byte 0x48,0x8D,0x64,0x24,0x8
+/*	lea	0x08(%rsp),%rsp	# 28fd 	*/.byte 0x48,0x8D,0x64,0x24,0x8
+;/		ELSE -13 THROW
+/*	jmp	queSLITERAL3_H+0x143 	# 2902 	*/.byte 0xE9,0x10,0x0,0x0,0x0
+/*	sub	$0x04,%esi	# 2907 	*/.byte 0x83,0xEE,0x4
+/*	mov	%eax,(%rsi,%rbp,1)	# 290a 	*/.byte 0x89,0x4,0x2E
+/*	mov	$0xFFFFFFF3,%eax	# 290d 	*/.byte 0xB8,0xF3,0xFF,0xFF,0xFF
+	call	THROW	# 2912 e8 df ee ff ff 
+;/		THEN EXIT
+	ret		# 2917 c3 
+;/         THEN
+;/
+;/              2DUP + 1- C@ UPC [CHAR] H =
+	call	_2DUP	# 2918 e8 6a ea ff ff 
+	call	add	# 291d e8 9a d7 ff ff 
+/*	dec	%eax	# 2922 	*/.byte 0xFF,0xC8
+	call	cload	# 2924 e8 a7 d8 ff ff 
+	call	UPC	# 2929 e8 44 fe ff ff 
+/*	sub	$0x04,%esi	# 292e 	*/.byte 0x83,0xEE,0x4
+/*	mov	%eax,(%rsi,%rbp,1)	# 2931 	*/.byte 0x89,0x4,0x2E
+/*	mov	$0x48,%eax	# 2934 	*/.byte 0xB8,0x48,0x0,0x0,0x0
+	call	equ	# 2939 e8 68 e7 ff ff 
+;/         IF  1+  SWAP 2- SWAP  HHH-SLITERAL
+	test	%eax,%eax	# 293e 85 c0 
+/*	mov	(%rsi,%rbp,1),%eax	# 2940 	*/.byte 0x8B,0x4,0x2E
+/*	lea	0x04(bp),%esi	# 2943 	*/.byte 0x67,0x8D,0x76,0x4
+/*	jz	queSLITERAL3_H+0x1bd 	# 2947 	*/.byte 0xF,0x84,0x44,0x0,0x0,0x0
+/*	inc	%eax	# 294d 	*/.byte 0xFF,0xC0
+	call	swap	# 294f e8 3c d8 ff ff 
+/*	dec	%eax	# 2954 	*/.byte 0xFF,0xC8
+/*	dec	%eax	# 2956 	*/.byte 0xFF,0xC8
+	call	swap	# 2958 e8 33 d8 ff ff 
+	call	HHHsubSLITERAL	# 295d e8 b1 fd ff ff 
+;/		IF RDROP RDROP
+	test	%eax,%eax	# 2962 85 c0 
+/*	mov	(%rsi,%rbp,1),%eax	# 2964 	*/.byte 0x8B,0x4,0x2E
+/*	lea	0x04(bp),%esi	# 2967 	*/.byte 0x67,0x8D,0x76,0x4
+/*	jz	queSLITERAL3_H+0x1ac 	# 296b 	*/.byte 0xF,0x84,0xF,0x0,0x0,0x0
+/*	lea	0x08(%rsp),%rsp	# 2971 	*/.byte 0x48,0x8D,0x64,0x24,0x8
+/*	lea	0x08(%rsp),%rsp	# 2976 	*/.byte 0x48,0x8D,0x64,0x24,0x8
+;/		ELSE -13 THROW
+/*	jmp	queSLITERAL3_H+0x1bc 	# 297b 	*/.byte 0xE9,0x10,0x0,0x0,0x0
+/*	sub	$0x04,%esi	# 2980 	*/.byte 0x83,0xEE,0x4
+/*	mov	%eax,(%rsi,%rbp,1)	# 2983 	*/.byte 0x89,0x4,0x2E
+/*	mov	$0xFFFFFFF3,%eax	# 2986 	*/.byte 0xB8,0xF3,0xFF,0xFF,0xFF
+	call	THROW	# 298b e8 66 ee ff ff 
+;/		THEN EXIT
+	ret		# 2990 c3 
+;/         THEN
+;/
+;/             2DUP + 1- C@ UPC [CHAR] B = BASE @ 0x10 <> AND
+	call	_2DUP	# 2991 e8 f1 e9 ff ff 
+	call	add	# 2996 e8 21 d7 ff ff 
+/*	dec	%eax	# 299b 	*/.byte 0xFF,0xC8
+	call	cload	# 299d e8 2e d8 ff ff 
+	call	UPC	# 29a2 e8 cb fd ff ff 
+/*	sub	$0x04,%esi	# 29a7 	*/.byte 0x83,0xEE,0x4
+/*	mov	%eax,(%rsi,%rbp,1)	# 29aa 	*/.byte 0x89,0x4,0x2E
+/*	mov	$0x42,%eax	# 29ad 	*/.byte 0xB8,0x42,0x0,0x0,0x0
+	call	equ	# 29b2 e8 ef e6 ff ff 
+/*	sub	$0x04,%esi	# 29b7 	*/.byte 0x83,0xEE,0x4
+/*	mov	%eax,(%rsi,%rbp,1)	# 29ba 	*/.byte 0x89,0x4,0x2E
+/*	mov	$0xF35,%eax	# 29bd 	*/.byte 0xB8,0x35,0xF,0x0,0x0
+	call	load	# 29c2 e8 fd d7 ff ff 
+/*	sub	$0x04,%esi	# 29c7 	*/.byte 0x83,0xEE,0x4
+/*	mov	%eax,(%rsi,%rbp,1)	# 29ca 	*/.byte 0x89,0x4,0x2E
+/*	mov	$0x10,%eax	# 29cd 	*/.byte 0xB8,0x10,0x0,0x0,0x0
+	call	lessgreat	# 29d2 e8 7 e7 ff ff 
+	call	and	# 29d7 e8 8 d7 ff ff 
+;/         IF   1- BIN-SLITERAL
+	test	%eax,%eax	# 29dc 85 c0 
+/*	mov	(%rsi,%rbp,1),%eax	# 29de 	*/.byte 0x8B,0x4,0x2E
+/*	lea	0x04(bp),%esi	# 29e1 	*/.byte 0x67,0x8D,0x76,0x4
+/*	jz	queSLITERAL3_H+0x24d 	# 29e5 	*/.byte 0xF,0x84,0x36,0x0,0x0,0x0
+/*	dec	%eax	# 29eb 	*/.byte 0xFF,0xC8
+	call	BINsubSLITERAL	# 29ed e8 d4 fc ff ff 
+;/		IF RDROP RDROP 
+	test	%eax,%eax	# 29f2 85 c0 
+/*	mov	(%rsi,%rbp,1),%eax	# 29f4 	*/.byte 0x8B,0x4,0x2E
+/*	lea	0x04(bp),%esi	# 29f7 	*/.byte 0x67,0x8D,0x76,0x4
+/*	jz	queSLITERAL3_H+0x23c 	# 29fb 	*/.byte 0xF,0x84,0xF,0x0,0x0,0x0
+/*	lea	0x08(%rsp),%rsp	# 2a01 	*/.byte 0x48,0x8D,0x64,0x24,0x8
+/*	lea	0x08(%rsp),%rsp	# 2a06 	*/.byte 0x48,0x8D,0x64,0x24,0x8
+;/		ELSE -13 THROW
+/*	jmp	queSLITERAL3_H+0x24c 	# 2a0b 	*/.byte 0xE9,0x10,0x0,0x0,0x0
+/*	sub	$0x04,%esi	# 2a10 	*/.byte 0x83,0xEE,0x4
+/*	mov	%eax,(%rsi,%rbp,1)	# 2a13 	*/.byte 0x89,0x4,0x2E
+/*	mov	$0xFFFFFFF3,%eax	# 2a16 	*/.byte 0xB8,0xF3,0xFF,0xFF,0xFF
+	call	THROW	# 2a1b e8 d6 ed ff ff 
+;/		THEN EXIT
+	ret		# 2a20 c3 
+;/         THEN
+;/
+;/             OVER @ 0xFF00FF  AND 0x270027 ( '\0')  = 
+	call	over	# 2a21 e8 7a d7 ff ff 
+	call	load	# 2a26 e8 99 d7 ff ff 
+/*	sub	$0x04,%esi	# 2a2b 	*/.byte 0x83,0xEE,0x4
+/*	mov	%eax,(%rsi,%rbp,1)	# 2a2e 	*/.byte 0x89,0x4,0x2E
+/*	mov	$0xFF00FF,%eax	# 2a31 	*/.byte 0xB8,0xFF,0x0,0xFF,0x0
+	call	and	# 2a36 e8 a9 d6 ff ff 
+/*	sub	$0x04,%esi	# 2a3b 	*/.byte 0x83,0xEE,0x4
+/*	mov	%eax,(%rsi,%rbp,1)	# 2a3e 	*/.byte 0x89,0x4,0x2E
+/*	mov	$0x270027,%eax	# 2a41 	*/.byte 0xB8,0x27,0x0,0x27,0x0
+	call	equ	# 2a46 e8 5b e6 ff ff 
+;/             OVER 3 = AND
+	call	over	# 2a4b e8 50 d7 ff ff 
+/*	sub	$0x04,%esi	# 2a50 	*/.byte 0x83,0xEE,0x4
+/*	mov	%eax,(%rsi,%rbp,1)	# 2a53 	*/.byte 0x89,0x4,0x2E
+/*	mov	$0x3,%eax	# 2a56 	*/.byte 0xB8,0x3,0x0,0x0,0x0
+	call	equ	# 2a5b e8 46 e6 ff ff 
+	call	and	# 2a60 e8 7f d6 ff ff 
+;/         IF  DROP @ 8 RSHIFT 0xFF AND
+	test	%eax,%eax	# 2a65 85 c0 
+/*	mov	(%rsi,%rbp,1),%eax	# 2a67 	*/.byte 0x8B,0x4,0x2E
+/*	lea	0x04(bp),%esi	# 2a6a 	*/.byte 0x67,0x8D,0x76,0x4
+/*	jz	queSLITERAL3_H+0x2f9 	# 2a6e 	*/.byte 0xF,0x84,0x59,0x0,0x0,0x0
+	call	drop	# 2a74 e8 3 d7 ff ff 
+	call	load	# 2a79 e8 46 d7 ff ff 
+/*	sub	$0x04,%esi	# 2a7e 	*/.byte 0x83,0xEE,0x4
+/*	mov	%eax,(%rsi,%rbp,1)	# 2a81 	*/.byte 0x89,0x4,0x2E
+/*	mov	$0x8,%eax	# 2a84 	*/.byte 0xB8,0x8,0x0,0x0,0x0
+	call	rshift	# 2a89 e8 c6 d6 ff ff 
+/*	sub	$0x04,%esi	# 2a8e 	*/.byte 0x83,0xEE,0x4
+/*	mov	%eax,(%rsi,%rbp,1)	# 2a91 	*/.byte 0x89,0x4,0x2E
+/*	mov	$0xFF,%eax	# 2a94 	*/.byte 0xB8,0xFF,0x0,0x0,0x0
+	call	and	# 2a99 e8 46 d6 ff ff 
+;/            STATE @ IF LIT, THEN RDROP RDROP  EXIT
+/*	sub	$0x04,%esi	# 2a9e 	*/.byte 0x83,0xEE,0x4
+/*	mov	%eax,(%rsi,%rbp,1)	# 2aa1 	*/.byte 0x89,0x4,0x2E
+/*	mov	$0xAFF,%eax	# 2aa4 	*/.byte 0xB8,0xFF,0xA,0x0,0x0
+	call	load	# 2aa9 e8 16 d7 ff ff 
+	test	%eax,%eax	# 2aae 85 c0 
+/*	mov	(%rsi,%rbp,1),%eax	# 2ab0 	*/.byte 0x8B,0x4,0x2E
+/*	lea	0x04(bp),%esi	# 2ab3 	*/.byte 0x67,0x8D,0x76,0x4
+/*	jz	queSLITERAL3_H+0x2ee 	# 2ab7 	*/.byte 0xF,0x84,0x5,0x0,0x0,0x0
+	call	LITcom	# 2abd e8 60 fb ff ff 
+/*	lea	0x08(%rsp),%rsp	# 2ac2 	*/.byte 0x48,0x8D,0x64,0x24,0x8
+/*	lea	0x08(%rsp),%rsp	# 2ac7 	*/.byte 0x48,0x8D,0x64,0x24,0x8
+	ret		# 2acc c3 
+;/         THEN 
+;/
+;/         2DROP 2R>
+	call	_2DROP	# 2acd e8 aa e8 ff ff 
+	call	_2Rgreat	# 2ad2 e8 7c e6 ff ff 
+;/  THEN
+;/
+;/  2DUP 2>R 
+	call	_2DUP	# 2ad7 e8 ab e8 ff ff 
+	call	_2greatR	# 2adc e8 a4 e6 ff ff 
+;/
+;/ XXX-SLITERAL 0=
+	call	XXXsubSLITERAL	# 2ae1 e8 aa fb ff ff 
+/*	sub	$0x01,%eax	# 2ae6 	*/.byte 0x83,0xE8,0x1
+/*	sbb	%eax,%eax	# 2ae9 	*/.byte 0x19,0xC0
+;/  IF  2R>
+	test	%eax,%eax	# 2aeb 85 c0 
+/*	mov	(%rsi,%rbp,1),%eax	# 2aed 	*/.byte 0x8B,0x4,0x2E
+/*	lea	0x04(bp),%esi	# 2af0 	*/.byte 0x67,0x8D,0x76,0x4
+/*	jz	queSLITERAL3_H+0x369 	# 2af4 	*/.byte 0xF,0x84,0x43,0x0,0x0,0x0
+	call	_2Rgreat	# 2afa e8 54 e6 ff ff 
+;/ 2DROP -1
+	call	_2DROP	# 2aff e8 78 e8 ff ff 
+/*	sub	$0x04,%esi	# 2b04 	*/.byte 0x83,0xEE,0x4
+/*	mov	%eax,(%rsi,%rbp,1)	# 2b07 	*/.byte 0x89,0x4,0x2E
+/*	mov	$0xFFFFFFFF,%eax	# 2b0a 	*/.byte 0xB8,0xFF,0xFF,0xFF,0xFF
+;/       IF  -13 THROW \ ABORT"  -???"
+	test	%eax,%eax	# 2b0f 85 c0 
+/*	mov	(%rsi,%rbp,1),%eax	# 2b11 	*/.byte 0x8B,0x4,0x2E
+/*	lea	0x04(bp),%esi	# 2b14 	*/.byte 0x67,0x8D,0x76,0x4
+/*	jz	queSLITERAL3_H+0x35f 	# 2b18 	*/.byte 0xF,0x84,0x15,0x0,0x0,0x0
+/*	sub	$0x04,%esi	# 2b1e 	*/.byte 0x83,0xEE,0x4
+/*	mov	%eax,(%rsi,%rbp,1)	# 2b21 	*/.byte 0x89,0x4,0x2E
+/*	mov	$0xFFFFFFF3,%eax	# 2b24 	*/.byte 0xB8,0xF3,0xFF,0xFF,0xFF
+	call	THROW	# 2b29 e8 c8 ec ff ff 
+;/       ELSE  THROW THEN
+/*	jmp	queSLITERAL3_H+0x364 	# 2b2e 	*/.byte 0xE9,0x5,0x0,0x0,0x0
+	call	THROW	# 2b33 e8 be ec ff ff 
+;/  ELSE RDROP RDROP
+/*	jmp	queSLITERAL3_H+0x373 	# 2b38 	*/.byte 0xE9,0xA,0x0,0x0,0x0
+/*	lea	0x08(%rsp),%rsp	# 2b3d 	*/.byte 0x48,0x8D,0x64,0x24,0x8
+/*	lea	0x08(%rsp),%rsp	# 2b42 	*/.byte 0x48,0x8D,0x64,0x24,0x8
+;/  THEN
+;/;
+	ret		# 2b47 c3 
+;/
+;/' ?SLITERAL3_H ->DEFER ?SLITERAL
+
+
+queSLITERAL:
+	call	DOVECT	# 2b48 e8 6 e5 ff ff 
+
+	DD 0x27D4
+	DB 0x0,0x0,0x0,0x0
+;/
+;/
+;/\ VARIABLE  TBASE
+;/T: DECIMAL DECIMAL ;
+
+DECIMAL:
+/*	sub	$0x04,%esi	# 2b55 	*/.byte 0x83,0xEE,0x4
+/*	mov	%eax,(%rsi,%rbp,1)	# 2b58 	*/.byte 0x89,0x4,0x2E
+/*	mov	$0xA,%eax	# 2b5b 	*/.byte 0xB8,0xA,0x0,0x0,0x0
+/*	sub	$0x04,%esi	# 2b60 	*/.byte 0x83,0xEE,0x4
+/*	mov	%eax,(%rsi,%rbp,1)	# 2b63 	*/.byte 0x89,0x4,0x2E
+/*	mov	$0xF35,%eax	# 2b66 	*/.byte 0xB8,0x35,0xF,0x0,0x0
+	call	save	# 2b6b e8 70 d6 ff ff 
+	ret		# 2b70 c3 
+;/
+;/: 2LITERAL_ STATE @ IF SWAP LIT, LIT, THEN ;
+
+
+_2LITERAL_:
+/*	sub	$0x04,%esi	# 2b71 	*/.byte 0x83,0xEE,0x4
+/*	mov	%eax,(%rsi,%rbp,1)	# 2b74 	*/.byte 0x89,0x4,0x2E
+/*	mov	$0xAFF,%eax	# 2b77 	*/.byte 0xB8,0xFF,0xA,0x0,0x0
+	call	load	# 2b7c e8 43 d6 ff ff 
+	test	%eax,%eax	# 2b81 85 c0 
+/*	mov	(%rsi,%rbp,1),%eax	# 2b83 	*/.byte 0x8B,0x4,0x2E
+/*	lea	0x04(bp),%esi	# 2b86 	*/.byte 0x67,0x8D,0x76,0x4
+/*	jz	_2LITERAL_+0x2e 	# 2b8a 	*/.byte 0xF,0x84,0xF,0x0,0x0,0x0
+	call	swap	# 2b90 e8 fb d5 ff ff 
+	call	LITcom	# 2b95 e8 88 fa ff ff 
+	call	LITcom	# 2b9a e8 83 fa ff ff 
+	ret		# 2b9f c3 
+;/:  LITERAL_ STATE @ IF LIT, THEN ;
+
+
+LITERAL_:
+/*	sub	$0x04,%esi	# 2ba0 	*/.byte 0x83,0xEE,0x4
+/*	mov	%eax,(%rsi,%rbp,1)	# 2ba3 	*/.byte 0x89,0x4,0x2E
+/*	mov	$0xAFF,%eax	# 2ba6 	*/.byte 0xB8,0xFF,0xA,0x0,0x0
+	call	load	# 2bab e8 14 d6 ff ff 
+	test	%eax,%eax	# 2bb0 85 c0 
+/*	mov	(%rsi,%rbp,1),%eax	# 2bb2 	*/.byte 0x8B,0x4,0x2E
+/*	lea	0x04(bp),%esi	# 2bb5 	*/.byte 0x67,0x8D,0x76,0x4
+/*	jz	LITERAL_+0x24 	# 2bb9 	*/.byte 0xF,0x84,0x5,0x0,0x0,0x0
+	call	LITcom	# 2bbf e8 5e fa ff ff 
+	ret		# 2bc4 c3 
+;/
+;/
+;/\ S" 2345" NUMBER? H. H. H.

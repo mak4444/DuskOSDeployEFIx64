@@ -1,0 +1,88 @@
+;/
+;/ xcode sheader  ' COUNT abscall,  ' SHEADER absjmp,
+
+	jNb	_2SPF+0x54 	# 56a4 73 68 
+	.byte	0x65	# 56a6 65 
+	.byte	0x61	# 56a7 61 
+	.byte	0x65	# 56a8 64 65 
+	jb	FQUIT+0x2b 	# 56aa 72 7 
+	jl	_2SPF+0xc 	# 56ac 7c 18 
+/*	add	%al,(%rax)	# 56ae 	*/.byte 0x0,0x0
+
+	DD 0xFFB9D8E8
+	DB 0xFF,0xE9,0x98,0xF1
+	DB 0xFF,0xFF
+;/
+;/: 2SPF COUNT SHEADER COMPILE, EXIT, ;
+
+_2SPF:
+	call	COUNT	# 56ba e8 ce b9 ff ff 
+	call	SHEADER	# 56bf e8 8e f1 ff ff 
+	call	COMPILEcom	# 56c4 e8 64 ce ff ff 
+	call	EXITcom	# 56c9 e8 a7 e8 ff ff 
+	ret		# 56ce c3 
+;/
+;/ xcode >spf_  ' COUNT abscall,
+
+
+/*	add	%al,(%rax)	# 56cf 	*/.byte 0x0,0x0
+/*	add	%bh,(%rsi)	# 56d1 	*/.byte 0x0,0x3E
+	jNb	_2SPF+0x8b 	# 56d3 73 70 
+	pop	%di	# 56d5 66 5f 
+/*	add	$0x56AC,%eax	# 56d7 	*/.byte 0x5,0xAC,0x56,0x0,0x0
+
+	DB 0xE8,0xAC,0xB9,0xFF
+	DB 0xFF
+;/ ' SHEADER abscall, ' , absjmp,
+	DD 0xFFF16CE8
+	DB 0xFF,0xE9,0x41
+	DB 0xAB,0xFF,0xFF
+;/
+;/ xcode >spf ' 2SPF absjmp,
+
+/*	add	%al,(%rax)	# 56eb 	*/.byte 0x0,0x0
+/*	add	%al,(%rax)	# 56ed 	*/.byte 0x0,0x0
+/*	cmp	$0x73,%al	# 56ef 	*/.byte 0x3E,0x73
+	jo	_2SPF+0x9f 	# 56f1 70 66 
+/*	add	$-0x28,%al	# 56f3 	*/.byte 0x4,0xD8
+	Push	%rsi	# 56f5 56 
+/*	add	%al,(%rax)	# 56f6 	*/.byte 0x0,0x0
+
+	DB 0xEB,0xC0
+;/
+;/ xcode .ttt  ' COUNT abscall, ' TYPE absjmp,
+
+/*	add	%al,(%rax)	# 56fa 	*/.byte 0x0,0x0
+/*	add	%al,(%rax)	# 56fc 	*/.byte 0x0,0x0
+/*	add	%ch,(%rsi)	# 56fe 	*/.byte 0x0,0x2E
+	jz	_2SPF+0xbc 	# 5700 74 74 
+	jz	_2SPF+0x4e 	# 5702 74 4 
+	hlt		# 5704 f4 
+	Push	%rsi	# 5705 56 
+/*	add	%al,(%rax)	# 5706 	*/.byte 0x0,0x0
+
+	DD 0xFFB980E8
+	DB 0xFF,0xE9,0xFB,0xBB
+	DB 0xFF,0xFF
+;/
+;/ xcode evaluate  ' COUNT abscall, ' EVALUATE absjmp,
+
+/*	add	%al,(%rax)	# 5712 	*/.byte 0x0,0x0
+/*	add	%al,(%rax)	# 5714 	*/.byte 0x0,0x0
+/*	add	%ah,0x76(%rbp)	# 5716 	*/.byte 0x0,0x65,0x76
+	.byte	0x61	# 5719 61 
+	insb	(%dx),%es:(%rdi)		# 571a 6c 
+	jNz	_2SPF+0xc4 	# 571b 75 61 
+	jz	_2SPF+0xca 	# 571d 74 65 
+/*	or	%al,(%rdi,%rdx,2)	# 571f 	*/.byte 0x8,0x4,0x57
+/*	add	%al,(%rax)	# 5722 	*/.byte 0x0,0x0
+
+	DD 0xFFB964E8
+	DB 0xFF,0xE9,0x89,0xDD,0xFF,0xFF
+;/\ ' efirtype "EFI." >spf
+;/
+;/\ ' .free ".FREE" >spf
+;/\ ".FREE" .ttt
+;/
+;/\  "WORDS0" evaluate
+;/
